@@ -203,6 +203,59 @@ public sealed class ProjectMemberService : IProjectMemberService
         return new(ProjectMembersStatus.Success, addedMembers);
     }
 
+    public async Task<ProjectMembersResult<bool>> RemoveMemberAsync(Guid projectId, Guid actorId, Guid memberId)
+    {
+        var access = await CheckAccessAsync(projectId, actorId);
+
+        if (access != ProjectMembersStatus.Success)
+        {
+            return new(access);
+        }
+
+        var member = await _db.ProjectMembers
+            .SingleOrDefaultAsync(member => member.Id == memberId && member.ProjectId == projectId);
+
+        if (member is null)
+        {
+            return new(ProjectMembersStatus.MemberNotFound);
+        }
+
+        if (member is TeamLead)
+        {
+            return new(
+                ProjectMembersStatus.Conflict,
+                Message: "Тимлида нельзя исключить из состава ПО."
+            );
+        }
+
+        _db.ProjectMembers.Remove(member);
+
+        try
+        {
+            await _db.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return new(
+                ProjectMembersStatus.Conflict,
+                Message: "Участник уже удалён. Обновите состав команды."
+            );
+        }
+        catch (DbUpdateException exception) when (
+            exception.InnerException is PostgresException
+            {
+                SqlState: PostgresErrorCodes.ForeignKeyViolation
+            })
+        {
+            return new(
+                ProjectMembersStatus.Conflict,
+                Message: "Участник связан с другими данными ПО и не может быть исключён."
+            );
+        }
+
+        return new(ProjectMembersStatus.Success, true);
+    }
+
     private async Task<ProjectMembersStatus> CheckAccessAsync(Guid projectId, Guid actorId)
     {
         var actor = await _db.Users

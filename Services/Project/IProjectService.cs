@@ -10,4 +10,8 @@ public interface IProjectService
     Task<List<ProjectListItemDto>> GetMyProjectsAsync(Guid userId);
 
     Task<ProjectDetailsDto?> GetProjectByIdAsync(Guid projectId, Guid userId);
+    
+    Task<ProjectOperationResult<ProjectDto>> UpdateAsync(Guid projectId, Guid userId, UpdateProjectRequest request);
+
+    Task<ProjectOperationResult<bool>> DeleteAsync(Guid projectId, Guid userId, bool confirm);
 }

@@ -46,6 +46,24 @@ public sealed class ProjectMembersController : ControllerBase
         return ToResponse(result, StatusCodes.Status201Created);
     }
 
+    [HttpDelete("members/{memberId:guid}")]
+    public async Task<IActionResult> RemoveMember(Guid projectId, Guid memberId)
+    {
+        if (!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var actorId))
+        {
+            return Unauthorized();
+        }
+
+        var result = await _projectMemberService.RemoveMemberAsync(projectId, actorId, memberId);
+
+        if (result.Status == ProjectMembersStatus.Success)
+        {
+            return NoContent();
+        }
+
+        return ToResponse(result, StatusCodes.Status200OK);
+    }
+
     private IActionResult ToResponse<T>(ProjectMembersResult<T> result, int successStatusCode)
     {
         switch (result.Status)
@@ -80,6 +98,12 @@ public sealed class ProjectMembersController : ControllerBase
                 return Problem(
                     statusCode: StatusCodes.Status409Conflict,
                     title: result.Message ?? "Конфликт при добавлении участников."
+                );
+
+            case ProjectMembersStatus.MemberNotFound:
+                return Problem(
+                    statusCode: StatusCodes.Status404NotFound,
+                    title: "Участник не найден в этом ПО."
                 );
 
             default:
