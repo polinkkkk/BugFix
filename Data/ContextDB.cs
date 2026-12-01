@@ -10,8 +10,9 @@ public class ContextDB : IdentityDbContext<AppUser, IdentityRole<Guid>, Guid>
     public ContextDB(DbContextOptions<ContextDB> options) : base(options) {}
 
     public DbSet<Project> Projects => Set<Project>();
-
     public DbSet<ProjectMember> ProjectMembers => Set<ProjectMember>();
+    public DbSet<Ticket> Tickets => Set<Ticket>();
+    public DbSet<TicketHistoryEntry> TicketHistoryEntries => Set<TicketHistoryEntry>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -63,6 +64,97 @@ public class ContextDB : IdentityDbContext<AppUser, IdentityRole<Guid>, Guid>
                 .HasValue<Developer>("Developer")
                 .HasValue<TeamLead>("TeamLead")
                 .HasValue<Teacher>("Teacher");
+        });
+
+        builder.Entity<Ticket>(entity =>
+        {
+            entity.ToTable("Tickets", table =>
+            {
+                table.HasCheckConstraint(
+                    "CK_Tickets_Priority",
+                    "\"Priority\" BETWEEN 1 AND 3"
+                );
+
+                table.HasCheckConstraint(
+                    "CK_Tickets_Status",
+                    "\"Status\" IN ('New', 'InProgress', 'InReview', 'Closed')"
+                );
+            });
+
+            entity.HasKey(ticket => ticket.Id);
+
+            entity.Property(ticket => ticket.Name)
+                .HasMaxLength(200)
+                .IsRequired();
+
+            entity.Property(ticket => ticket.Description)
+                .HasMaxLength(10000)
+                .IsRequired();
+
+            entity.Property(ticket => ticket.StepsToReproduce)
+                .HasMaxLength(10000)
+                .IsRequired();
+
+            entity.Property(ticket => ticket.Status)
+                .HasConversion<string>()
+                .HasMaxLength(32)
+                .IsRequired();
+
+            entity.Property(ticket => ticket.Deadline)
+                .HasColumnType("date");
+
+            entity.Property(ticket => ticket.CreatedAtUtc)
+                .HasColumnType("timestamp with time zone");
+
+            entity.HasOne(ticket => ticket.Project)
+                .WithMany()
+                .HasForeignKey(ticket => ticket.ProjectId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(ticket => ticket.Author)
+                .WithMany()
+                .HasForeignKey(ticket => ticket.AuthorId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            entity.HasIndex(ticket => new
+            {
+                ticket.ProjectId,
+                ticket.CreatedAtUtc
+            });
+        });
+
+        builder.Entity<TicketHistoryEntry>(entity =>
+        {
+            entity.ToTable("TicketHistoryEntries");
+
+            entity.HasKey(entry => entry.Id);
+
+            entity.Property(entry => entry.Action)
+                .HasMaxLength(64)
+                .IsRequired();
+
+            entity.Property(entry => entry.Details)
+                .HasMaxLength(10000)
+                .IsRequired();
+
+            entity.Property(entry => entry.CreatedAtUtc)
+                .HasColumnType("timestamp with time zone");
+
+            entity.HasOne(entry => entry.Ticket)
+                .WithMany(ticket => ticket.History)
+                .HasForeignKey(entry => entry.TicketId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(entry => entry.ActorUser)
+                .WithMany()
+                .HasForeignKey(entry => entry.ActorUserId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            entity.HasIndex(entry => new
+            {
+                entry.TicketId,
+                entry.CreatedAtUtc
+            });
         });
     }
 }

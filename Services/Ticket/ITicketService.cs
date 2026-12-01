@@ -1,0 +1,12 @@
+using BugFix.Api.Views.Tickets;
+using BugFix.Api.Views.Tickets.Dtos;
+
+namespace BugFix.Api.Services.Tickets;
+
+public interface ITicketService
+{
+    Task<TicketOperationResult<TicketDto>> CreateAsync(Guid projectId, Guid userId, CreateTicketRequest request);
+    Task<TicketOperationResult<IReadOnlyList<TicketListItemDto>>> GetAllAsync(Guid projectId, Guid userId);
+
+    Task<TicketOperationResult<TicketDetailsDto>> GetByIdAsync(Guid projectId, Guid ticketId, Guid userId);
+}
