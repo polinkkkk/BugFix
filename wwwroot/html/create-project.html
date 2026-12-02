@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../css/create-project.css">
+    <script src="../js/api.js" defer></script>
+    <script src="../js/create-project.js" defer></script>
 </head>
 <body>
     <header class="site-header">
@@ -55,10 +57,7 @@
                 <span class="notification-count">2</span>
             </button>
 
-            <button
-                class="profile-button"
-                type="button"
-            >
+            <button class="profile-button" type="button" title="Профиль">
                 ПД
             </button>
         </div>
@@ -73,11 +72,7 @@
 
         <a class="back-link" href="projects.html">← К проектам</a>
 
-        <div
-            class="form-status loading-status"
-            id="loading-status"
-            hidden
-        >
+        <div class="form-status loading-status" id="loading-status" role="status" hidden>
             <span class="status-icon">!</span>
 
             <div>
@@ -91,8 +86,8 @@
         <div
             class="form-status error-status"
             id="error-status"
-            hidden
-        >
+            role="alert"
+            hidden>
             <span class="status-icon" aria-hidden="true">!</span>
 
             <div>
@@ -114,53 +109,52 @@
                 <div class="form-field">
                     <label for="project-name">Название ПО *</label>
 
-                    <input
-                        id="project-name"
-                        name="name"
-                        type="text"
-                        placeholder="BugFix Web"
-                        required
-                    >
+                    <input id="project-name" name="name" type="text" placeholder="BugFix Web" required>
 
                     <p class="field-hint" id="project-name-hint">
                         Название должно быть уникальным.
                     </p>
 
-                    <p
-                        class="field-error"
-                        id="project-name-error"
-                        hidden
-                    >
+                    <p class="field-error" id="project-name-error" hidden>
                         Укажите название ПО.
                     </p>
                 </div>
 
                 <div class="form-field">
-                    <label for="repository-url">Ссылка на репозиторий</label>
+                <label for="project-name">Название ПО *</label>
 
-                    <input
-                        id="repository-url"
-                        name="repositoryUrl"
-                        type="url"
-                        placeholder="https://github.com/tomato/bee-simulator"
-                        required
-                    >
+                <input id="project-name" name="name" type="text" placeholder="BugFix Web" required>
 
-                    <p class="field-hint" id="repository-hint">
-                        Репозиторий с исходным кодом проекта.
-                    </p>
+                <p class="field-hint" id="project-name-hint">
+                Название должно быть уникальным.
+                </p>
 
-                    <p
-                        class="field-error"
-                        id="repository-error"
-                        hidden
-                    >
-                        <span class="field-error-icon">!</span>
+                <p class="field-error" id="project-name-error" role="alert" hidden>
+                Укажите название ПО.
+                </p>
+                </div>
 
-                        <span>
-                            Введите корректную ссылку, например https://github.com/team/project.
-                        </span>
-                    </p>
+                <div class="form-field">
+                <label for="repository-url">Ссылка на репозиторий *</label>
+
+                <input id="repository-url" name="repositoryUrl" type="url" placeholder="https://github.com/tomato/bee-simulator" required>
+
+                <p class="field-hint" id="repository-hint">
+                Репозиторий с исходным кодом проекта.
+                </p>
+
+                <p
+                class="field-error"
+                id="repository-error"
+                role="alert"
+                hidden
+                >
+                <span class="field-error-icon" aria-hidden="true">!</span>
+
+                <span data-error-text>
+                Введите корректную ссылку, например https://github.com/team/project.
+                </span>
+                </p>
                 </div>
 
                 <div class="team-info">
@@ -172,25 +166,12 @@
                 </div>
 
                 <div class="form-actions">
-                    <button
-                        class="cancel-button"
-                        id="cancel-button"
-                        type="button"
-                    >
+                    <button class="cancel-button" id="cancel-button" type="button">
                         Отмена
                     </button>
 
-                    <button
-                        class="create-button"
-                        id="create-button"
-                        type="submit"
-                    >
-                        <span
-                            class="button-spinner"
-                            id="button-spinner"
-                            aria-hidden="true"
-                            hidden
-                        ></span>
+                    <button class="create-button" id="create-button" type="submit">
+                        <span class="button-spinner" id="button-spinner" hidden></span>
 
                         <span id="create-button-text">Создать</span>
                     </button>
@@ -198,7 +179,5 @@
             </form>
         </section>
     </main>
-
-    <script src="../js/create-project.js"></script>
 </body>
 </html>

@@ -383,93 +383,19 @@ select {
     background-color: #0d6963;
 }
 
-@media (max-width: 800px) {
-    .page {
-        padding-top: 24px;
-    }
-
-    .team-card {
-        margin-top: 24px;
-        padding: 24px;
-    }
-
-    .add-member-controls {
-        grid-template-columns: minmax(0, 1fr) 200px;
-        gap: 12px;
-    }
-
-    .team-table-header,
-    .member-row {
-        grid-template-columns: minmax(0, 1fr) 190px 28px;
-        gap: 10px;
-    }
+[hidden] {
+    display: none !important;
 }
 
-@media (max-width: 600px) {
-    .site-header {
-        padding: 0 20px;
-    }
+.team-status {
+    margin: 12px 0;
+    color: #607f7c;
+    font-size: 14px;
+    line-height: 20px;
+}
 
-    .header-actions {
-        gap: 20px;
-    }
-
-    .page {
-        width: calc(100% - 32px);
-        padding-bottom: 32px;
-    }
-
-    .page-title {
-        font-size: 26px;
-        line-height: 32px;
-    }
-
-    .team-card {
-        padding: 20px 16px;
-    }
-
-    .add-member-controls {
-        grid-template-columns: minmax(0, 1fr);
-    }
-
-    .add-button {
-        justify-content: center;
-    }
-
-    .team-table-header {
-        display: none;
-    }
-
-    .member-row {
-        grid-template-columns: minmax(0, 1fr) 32px;
-        gap: 12px;
-        padding: 12px;
-    }
-
-    .member-info {
-        grid-column: 1;
-        grid-row: 1;
-    }
-
-    .select-wrapper {
-        grid-column: 1 / -1;
-        grid-row: 2;
-    }
-
-    .remove-member-button,
-    .remove-placeholder {
-        grid-column: 2;
-        grid-row: 1;
-    }
-
-    .form-actions {
-        flex-direction: column-reverse;
-        align-items: stretch;
-        gap: 12px;
-    }
-
-    .cancel-button,
-    .create-button {
-        min-width: 0;
-    }
+button:disabled,
+input:disabled {
+    cursor: default;
+    opacity: 0.65;
 }

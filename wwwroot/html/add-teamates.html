@@ -2,8 +2,16 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <link
+        href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&display=swap"
+        rel="stylesheet"
+    >
+
     <link rel="stylesheet" href="../css/add-teamates.css">
+
+    <script src="../js/api.js" defer></script>
     <script src="../js/add-teamates.js" defer></script>
 </head>
 <body>
@@ -51,11 +59,7 @@
                 <span class="notification-count">2</span>
             </button>
 
-            <button
-                class="profile-button"
-                type="button"
-                title="Профиль"
-            >
+            <button class="profile-button" type="button" title="Профиль">
                 ПД
             </button>
         </div>
@@ -65,36 +69,30 @@
         <h1 class="page-title">Добавление участников</h1>
 
         <p class="page-description">
-            <span data-project-name>BugFix Web</span> создан.
-            Вы — Тимлид проекта.
+            <span data-project-name>…</span> создан.
+            Загружаем данные проекта.
         </p>
 
-        <a class="back-link" href="./project.html">
-            ← К проекту
+        <a class="back-link" href="projects.html">
+            ← К проектам
         </a>
 
         <section class="team-card">
             <h2 class="card-title">
-                Команда <span data-project-name>BugFix Web</span>
+                Команда <span data-project-name>…</span>
             </h2>
 
             <p class="card-description">
                 Выберите пользователей и назначьте каждому роль.
             </p>
 
-            <form class="add-member-form" id="add-member-form">
+            <p class="team-status" id="team-status" role="status" hidden></p>
+
+            <form class="add-member-form" id="add-member-form" novalidate>
                 <label for="user-search">Добавить участника</label>
 
                 <div class="add-member-controls">
-                    <input
-                        id="user-search"
-                        name="user"
-                        type="text"
-                        list="user-options"
-                        placeholder="Найти пользователя по имени или email"
-                        autocomplete="off"
-                        required
-                    >
+                    <input id="user-search" name="user" type="text" list="user-options" placeholder="Найти пользователя по имени" maxlength="64" autocomplete="off" required>
 
                     <datalist id="user-options"></datalist>
 
@@ -102,6 +100,8 @@
                         Добавить в команду
                     </button>
                 </div>
+
+                <p class="team-status" id="search-status"hidden></p>
 
                 <p class="field-error" id="member-error" hidden></p>
             </form>
@@ -116,15 +116,13 @@
                 <div class="team-list" id="team-list">
                     <div class="member-row creator-row" id="creator-row">
                         <div class="member-info">
-                            <span
-                                class="member-avatar"
-                                id="creator-avatar"
-                            >
-                                ПД
+                            <span class="member-avatar" id="creator-avatar">
+                                …
                             </span>
 
                             <div class="member-details">
-                                <p class="member-name">Вы</p>
+                                <p class="member-name" id="creator-name">…</p>
+
                                 <p class="member-email">
                                     Владелец проекта
                                 </p>
@@ -152,7 +150,7 @@
             </p>
 
             <div class="form-actions">
-                <a class="cancel-button" href="./project.html">
+                <a class="cancel-button" href="projects.html">
                     Пропустить
                 </a>
 
@@ -174,7 +172,7 @@
 
                 <div class="member-details">
                     <p class="member-name" data-member-name></p>
-                    <p class="member-email" data-member-email></p>
+                    <p class="member-email" data-member-status></p>
                 </div>
             </div>
 
