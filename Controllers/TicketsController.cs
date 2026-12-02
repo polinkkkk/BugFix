@@ -87,6 +87,20 @@ public sealed class TicketsController : ControllerBase
         return ToResponse(result);
     }
 
+    [HttpPost("{ticketId:guid}/take")]
+    [Consumes("application/json")]
+    public async Task<IActionResult> Take(Guid projectId, Guid ticketId, [FromBody] TakeTicketRequest request)
+    {
+        if (!TryGetUserId(out var userId))
+        {
+            return Unauthorized();
+        }
+
+        var result = await _ticketService.TakeAsync(projectId, ticketId, userId, request);
+
+        return ToResponse(result);
+    }
+
     private bool TryGetUserId(out Guid userId)
     {
         return Guid.TryParse(

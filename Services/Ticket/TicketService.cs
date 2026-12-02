@@ -302,6 +302,131 @@ public sealed class TicketService : ITicketService
         return new(TicketOperationStatus.Success, ticket);
     }
 
+    public async Task<TicketOperationResult<TicketDetailsDto>> TakeAsync(Guid projectId, Guid ticketId, Guid userId, TakeTicketRequest request)
+    {
+        var access = await CheckReadAccessAsync(projectId, userId);
+
+        if (access.Status != TicketOperationStatus.Success)
+        {
+            return new(
+                access.Status,
+                Message: access.Message
+            );
+        }
+
+        var developer = await _db.ProjectMembers
+            .OfType<Developer>()
+            .AsNoTracking()
+            .Where(member => member.ProjectId == projectId && member.UserId == userId && !member.User.IsTeacher)
+            .Select(member => new { member.Id })
+            .SingleOrDefaultAsync();
+
+        if (developer is null)
+        {
+            return new(
+                TicketOperationStatus.Forbidden,
+                Message: "Взять тикет в работу может только разработчик этого ПО."
+            );
+        }
+
+        var ticket = await _db.Tickets
+            .Include(ticket => ticket.Assignments)
+            .SingleOrDefaultAsync(ticket => ticket.ProjectId == projectId && ticket.Id == ticketId);
+
+        if (ticket is null)
+        {
+            return new(TicketOperationStatus.TicketNotFound);
+        }
+
+        if (request.Version!.Value != ticket.Version)
+        {
+            return new(
+                TicketOperationStatus.Conflict,
+                Message: "Тикет уже изменён. Обновите карточку."
+            );
+        }
+
+        if (ticket.Status != TicketStatus.New)
+        {
+            return new(
+                TicketOperationStatus.Conflict,
+                Message: "Взять в работу можно только тикет со статусом «Новый»."
+            );
+        }
+
+        var isFree = ticket.Assignments.Count == 0;
+
+        var assignedToCurrentDeveloper = ticket.Assignments.Any(assignment => assignment.DeveloperId == developer.Id);
+
+        if (!isFree && !assignedToCurrentDeveloper)
+        {
+            return new(
+                TicketOperationStatus.Forbidden,
+                Message: "Тикет назначен другим разработчикам."
+            );
+        }
+
+        if (isFree)
+        {
+            _db.TicketAssignments.Add(new TicketAssignment
+            {
+                TicketId = ticket.Id,
+                DeveloperId = developer.Id
+            });
+        }
+
+        ticket.Status = TicketStatus.InProgress;
+        ticket.Version = Guid.NewGuid();
+
+        ticket.History.Add(new TicketHistoryEntry
+        {
+            TicketId = ticket.Id,
+            ActorUserId = userId,
+            Action = "TakenInWork",
+            Details = isFree
+                ? "Статус: Новый --> В работе. Разработчик назначил себя ответственным."
+                : "Статус: Новый --> В работе. Состав ответственных сохранён.",
+            CreatedAtUtc = DateTime.UtcNow
+        });
+
+        try
+        {
+            await _db.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return new(
+                TicketOperationStatus.Conflict,
+                Message: "Тикет уже взят в работу или изменён. Обновите карточку."
+            );
+        }
+        catch (DbUpdateException exception) when (
+            exception.InnerException is PostgresException
+            {
+                SqlState: PostgresErrorCodes.UniqueViolation,
+                ConstraintName: "PK_TicketAssignments"
+            })
+        {
+            return new(
+                TicketOperationStatus.Conflict,
+                Message: "Назначение уже изменилось. Обновите карточку."
+            );
+        }
+        catch (DbUpdateException exception) when (
+            exception.InnerException is PostgresException
+            {
+                SqlState: PostgresErrorCodes.ForeignKeyViolation
+            })
+        {
+            return new(
+                TicketOperationStatus.Conflict,
+                Message: "ПО или состав команды изменились. Обновите данные."
+            );
+        }
+
+        return await GetByIdAsync(projectId, ticketId, userId);
+    }
+
     public async Task<TicketOperationResult<TicketDetailsDto>> UpdateAsync(Guid projectId, Guid ticketId, Guid userId, UpdateTicketRequest request)
     {
         var access = await CheckReadAccessAsync(projectId, userId);

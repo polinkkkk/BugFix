@@ -9,4 +9,5 @@ public interface ITicketService
     Task<TicketOperationResult<IReadOnlyList<TicketListItemDto>>> GetAllAsync(Guid projectId, Guid userId);
     Task<TicketOperationResult<TicketDetailsDto>> GetByIdAsync(Guid projectId, Guid ticketId, Guid userId);
     Task<TicketOperationResult<TicketDetailsDto>> UpdateAsync(Guid projectId, Guid ticketId, Guid userId, UpdateTicketRequest request);
+    Task<TicketOperationResult<TicketDetailsDto>> TakeAsync(Guid projectId, Guid ticketId, Guid userId, TakeTicketRequest request);
 }
