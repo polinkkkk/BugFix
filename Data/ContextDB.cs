@@ -13,6 +13,7 @@ public class ContextDB : IdentityDbContext<AppUser, IdentityRole<Guid>, Guid>
     public DbSet<ProjectMember> ProjectMembers => Set<ProjectMember>();
     public DbSet<Ticket> Tickets => Set<Ticket>();
     public DbSet<TicketHistoryEntry> TicketHistoryEntries => Set<TicketHistoryEntry>();
+    public DbSet<TicketAssignment> TicketAssignments => Set<TicketAssignment>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -121,6 +122,10 @@ public class ContextDB : IdentityDbContext<AppUser, IdentityRole<Guid>, Guid>
                 ticket.ProjectId,
                 ticket.CreatedAtUtc
             });
+
+            entity.Property(ticket => ticket.Version)
+                .IsConcurrencyToken()
+                .HasDefaultValueSql("gen_random_uuid()");
         });
 
         builder.Entity<TicketHistoryEntry>(entity =>
@@ -155,6 +160,27 @@ public class ContextDB : IdentityDbContext<AppUser, IdentityRole<Guid>, Guid>
                 entry.TicketId,
                 entry.CreatedAtUtc
             });
+        });
+
+        builder.Entity<TicketAssignment>(entity =>
+        {
+            entity.ToTable("TicketAssignments");
+
+            entity.HasKey(assignment => new
+            {
+                assignment.TicketId,
+                assignment.DeveloperId
+            });
+
+            entity.HasOne(assignment => assignment.Ticket)
+                .WithMany(ticket => ticket.Assignments)
+                .HasForeignKey(assignment => assignment.TicketId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(assignment => assignment.Developer)
+                .WithMany()
+                .HasForeignKey(assignment => assignment.DeveloperId)
+                .OnDelete(DeleteBehavior.NoAction);
         });
     }
 }

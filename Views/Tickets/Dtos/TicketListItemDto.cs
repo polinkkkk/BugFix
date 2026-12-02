@@ -11,4 +11,8 @@ public sealed record TicketListItemDto(
     DateTime CreatedAtUtc,
     bool IsOverdue,
     ProjectMemberDto Author
-);
+)
+{
+    public Guid Version { get; init; }
+    public IReadOnlyList<ProjectMemberDto> Assignments { get; init; } = Array.Empty<ProjectMemberDto>();
+}

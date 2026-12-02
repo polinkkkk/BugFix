@@ -189,6 +189,12 @@ namespace BugFix.Api.Data.Migrations
                         .HasMaxLength(10000)
                         .HasColumnType("character varying(10000)");
 
+                    b.Property<Guid>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
                     b.HasKey("Id");
 
                     b.HasIndex("AuthorId");
@@ -201,6 +207,21 @@ namespace BugFix.Api.Data.Migrations
 
                             t.HasCheckConstraint("CK_Tickets_Status", "\"Status\" IN ('New', 'InProgress', 'InReview', 'Closed')");
                         });
+                });
+
+            modelBuilder.Entity("BugFix.Api.Models.TicketAssignment", b =>
+                {
+                    b.Property<Guid>("TicketId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("DeveloperId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("TicketId", "DeveloperId");
+
+                    b.HasIndex("DeveloperId");
+
+                    b.ToTable("TicketAssignments", (string)null);
                 });
 
             modelBuilder.Entity("BugFix.Api.Models.TicketHistoryEntry", b =>
@@ -433,6 +454,25 @@ namespace BugFix.Api.Data.Migrations
                     b.Navigation("Project");
                 });
 
+            modelBuilder.Entity("BugFix.Api.Models.TicketAssignment", b =>
+                {
+                    b.HasOne("BugFix.Api.Models.Developer", "Developer")
+                        .WithMany()
+                        .HasForeignKey("DeveloperId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("BugFix.Api.Models.Ticket", "Ticket")
+                        .WithMany("Assignments")
+                        .HasForeignKey("TicketId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Developer");
+
+                    b.Navigation("Ticket");
+                });
+
             modelBuilder.Entity("BugFix.Api.Models.TicketHistoryEntry", b =>
                 {
                     b.HasOne("BugFix.Api.Models.AppUser", "ActorUser")
@@ -510,6 +550,8 @@ namespace BugFix.Api.Data.Migrations
 
             modelBuilder.Entity("BugFix.Api.Models.Ticket", b =>
                 {
+                    b.Navigation("Assignments");
+
                     b.Navigation("History");
                 });
 #pragma warning restore 612, 618

@@ -13,4 +13,8 @@ public sealed record TicketDto(
     string Status,
     DateTime CreatedAtUtc,
     ProjectMemberDto Author
-);
+)
+{
+    public Guid Version { get; init; }
+    public IReadOnlyList<ProjectMemberDto> Assignments { get; init; } = Array.Empty<ProjectMemberDto>();
+}

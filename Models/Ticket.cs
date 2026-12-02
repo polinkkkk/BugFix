@@ -15,4 +15,6 @@ public sealed class Ticket
     public TicketStatus Status { get; set; } = TicketStatus.New;
     public DateTime CreatedAtUtc { get; set; }
     public ICollection<TicketHistoryEntry> History { get; set; } = new List<TicketHistoryEntry>();
+    public Guid Version { get; set; } = Guid.NewGuid();
+    public ICollection<TicketAssignment> Assignments { get; set; } = new List<TicketAssignment>();
 }

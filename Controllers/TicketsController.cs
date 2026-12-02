@@ -73,6 +73,20 @@ public sealed class TicketsController : ControllerBase
         return ToResponse(result);
     }
 
+    [HttpPatch("{ticketId:guid}")]
+    [Consumes("application/json")]
+    public async Task<IActionResult> Update(Guid projectId, Guid ticketId, [FromBody] UpdateTicketRequest request)
+    {
+        if (!TryGetUserId(out var userId))
+        {
+            return Unauthorized();
+        }
+
+        var result = await _ticketService.UpdateAsync(projectId, ticketId, userId, request);
+
+        return ToResponse(result);
+    }
+
     private bool TryGetUserId(out Guid userId)
     {
         return Guid.TryParse(
