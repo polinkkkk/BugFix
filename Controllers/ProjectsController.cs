@@ -93,4 +93,77 @@ public sealed class ProjectsController : ControllerBase
 
         return Ok(project);
     }
+
+    [HttpPatch("{projectId:guid}")]
+    [Consumes("application/json")]
+    public async Task<IActionResult> Update(Guid projectId, [FromBody] UpdateProjectRequest request)
+    {
+        if (!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+        {
+            return Unauthorized();
+        }
+
+        var result = await _projectService.UpdateAsync(projectId, userId, request);
+
+        return ToOperationResponse(result);
+    }
+
+    [HttpDelete("{projectId:guid}")]
+    public async Task<IActionResult> Delete(Guid projectId, [FromQuery] bool confirm = false)
+    {
+        if (!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+        {
+            return Unauthorized();
+        }
+
+        var result = await _projectService.DeleteAsync(projectId, userId, confirm);
+
+        if (result.Status == ProjectOperationStatus.Success)
+        {
+            return NoContent();
+        }
+
+        return ToOperationResponse(result);
+    }
+
+    private IActionResult ToOperationResponse<T>(ProjectOperationResult<T> result)
+    {
+        switch (result.Status)
+        {
+            case ProjectOperationStatus.Success:
+                return Ok(result.Value);
+
+            case ProjectOperationStatus.Unauthorized:
+                return Unauthorized();
+
+            case ProjectOperationStatus.NotFound:
+                return Problem(
+                    statusCode: StatusCodes.Status404NotFound,
+                    title: result.Message ?? "ПО не найдено."
+                );
+
+            case ProjectOperationStatus.Forbidden:
+                return Problem(
+                    statusCode: StatusCodes.Status403Forbidden,
+                    title: "Действие доступно только тимлиду этого ПО."
+                );
+
+            case ProjectOperationStatus.InvalidRequest:
+                ModelState.AddModelError(
+                    result.Field ?? "project",
+                    result.Message ?? "Некорректные данные."
+                );
+
+                return ValidationProblem(ModelState);
+
+            case ProjectOperationStatus.Conflict:
+                return Problem(
+                    statusCode: StatusCodes.Status409Conflict,
+                    title: result.Message ?? "Конфликт при изменении ПО."
+                );
+
+            default:
+                throw new InvalidOperationException("Неизвестный результат операции.");
+        }
+    }
 }

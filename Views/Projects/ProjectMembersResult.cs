@@ -7,7 +7,8 @@ public enum ProjectMembersStatus
     ProjectNotFound,
     Forbidden,
     InvalidRequest,
-    Conflict
+    Conflict,
+    MemberNotFound
 }
 
 public sealed record ProjectMembersResult<T>(

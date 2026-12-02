@@ -132,4 +132,184 @@ public sealed class ProjectService : IProjectService
                     .ToList()))
             .SingleOrDefaultAsync();
     }
+
+    public async Task<ProjectOperationResult<ProjectDto>> UpdateAsync(Guid projectId, Guid userId, UpdateProjectRequest request)
+    {
+        var access = await GetManagedProjectAsync(projectId, userId);
+
+        if (access.Status != ProjectOperationStatus.Success)
+        {
+            return new(access.Status);
+        }
+
+        if (request.Name is null && request.RepositoryUrl is null)
+        {
+            return new(
+                ProjectOperationStatus.InvalidRequest,
+                Message: "Укажите название или ссылку на репозиторий.",
+                Field: "project"
+            );
+        }
+
+        var project = access.Value!;
+
+        if (request.Name is not null)
+        {
+            var name = request.Name.Trim();
+
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                return new(
+                    ProjectOperationStatus.InvalidRequest,
+                    Message: "Название не может состоять из пробелов.",
+                    Field: "name"
+                );
+            }
+
+            var nameExists = await _db.Projects
+                .AnyAsync(other => other.Id != projectId && other.Name == name);
+
+            if (nameExists)
+            {
+                return new(
+                    ProjectOperationStatus.Conflict,
+                    Message: "ПО с таким названием уже существует."
+                );
+            }
+
+            project.Name = name;
+        }
+
+        if (request.RepositoryUrl is not null)
+        {
+            var repositoryUrl = request.RepositoryUrl.Trim();
+
+            if (string.IsNullOrWhiteSpace(repositoryUrl))
+            {
+                return new(
+                    ProjectOperationStatus.InvalidRequest,
+                    Message: "Ссылка на репозиторий не может быть пустой.",
+                    Field: "repositoryUrl"
+                );
+            }
+
+            project.RepositoryUrl = repositoryUrl;
+        }
+
+        try
+        {
+            await _db.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return new(
+                ProjectOperationStatus.Conflict,
+                Message: "ПО было удалено во время сохранения. Обновите список."
+            );
+        }
+        catch (DbUpdateException exception) when (
+            exception.InnerException is PostgresException
+            {
+                SqlState: PostgresErrorCodes.UniqueViolation,
+                ConstraintName: "IX_Projects_Name"
+            })
+        {
+            return new(
+                ProjectOperationStatus.Conflict,
+                Message: "ПО с таким названием уже существует.");
+        }
+
+        return new(
+            ProjectOperationStatus.Success,
+            new ProjectDto(
+                project.Id,
+                project.Name,
+                project.RepositoryUrl
+            )
+        );
+    }
+
+    public async Task<ProjectOperationResult<bool>> DeleteAsync(Guid projectId, Guid userId, bool confirm)
+    {
+        var access = await GetManagedProjectAsync(projectId, userId);
+
+        if (access.Status != ProjectOperationStatus.Success)
+        {
+            return new(access.Status);
+        }
+
+        if (!confirm)
+        {
+            return new(
+                ProjectOperationStatus.InvalidRequest,
+                Message: "Подтвердите удаление ПО параметром confirm=true.",
+                Field: "confirm"
+            );
+        }
+
+        _db.Projects.Remove(access.Value!);
+
+        try
+        {
+            await _db.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return new(
+                ProjectOperationStatus.NotFound,
+                Message: "ПО уже удалено."
+            );
+        }
+        catch (DbUpdateException exception) when (
+            exception.InnerException is PostgresException
+            {
+                SqlState: PostgresErrorCodes.ForeignKeyViolation
+            })
+        {
+            return new(
+                ProjectOperationStatus.Conflict,
+                Message: "Связанные данные препятствуют удалению ПО."
+            );
+        }
+
+        return new(ProjectOperationStatus.Success, true);
+    }
+
+    private async Task<ProjectOperationResult<Project>> GetManagedProjectAsync(Guid projectId, Guid userId)
+    {
+        var user = await _db.Users
+            .AsNoTracking()
+            .Where(user => user.Id == userId)
+            .Select(user => new { user.IsTeacher })
+            .SingleOrDefaultAsync();
+
+        if (user is null)
+        {
+            return new(ProjectOperationStatus.Unauthorized);
+        }
+
+        var project = await _db.Projects
+            .SingleOrDefaultAsync(project => project.Id == projectId);
+
+        if (project is null)
+        {
+            return new(ProjectOperationStatus.NotFound);
+        }
+
+        if (user.IsTeacher)
+        {
+            return new(ProjectOperationStatus.Forbidden);
+        }
+
+        var isTeamLead = await _db.ProjectMembers
+            .OfType<TeamLead>()
+            .AnyAsync(member => member.ProjectId == projectId && member.UserId == userId);
+
+        if (!isTeamLead)
+        {
+            return new(ProjectOperationStatus.Forbidden);
+        }
+
+        return new(ProjectOperationStatus.Success, project);
+    }
 }
