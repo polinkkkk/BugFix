@@ -53,7 +53,7 @@ function renderProject(project) {
 
     const link = fragment.querySelector(".project-link");
 
-    link.href = `add-teamates.html?id=${encodeURIComponent(project.id)}`;
+    link.href = `project.html?id=${encodeURIComponent(project.id)}`;
 
     const count = fragment.querySelector(".members-count");
 

@@ -9,5 +9,7 @@ public interface IProjectMemberService
 
     Task<ProjectMembersResult<IReadOnlyList<ProjectMemberDto>>> AddMembersAsync(Guid projectId, Guid actorId, AddProjectMembersRequest request);
 
-    Task<ProjectMembersResult<bool>> RemoveMemberAsync(Guid projectId, Guid actorId, Guid memberId);
+    Task<ProjectMembersResult<ProjectMemberRemovalDto>> GetRemovalDetailsAsync(Guid projectId, Guid actorId, Guid memberId);
+
+    Task<ProjectMembersResult<bool>> RemoveMemberAsync(Guid projectId, Guid actorId, Guid memberId, Guid? transferToDeveloperId = null);
 }

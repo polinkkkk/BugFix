@@ -1,0 +1,393 @@
+@import url('./projects.css');
+
+body {
+    min-width: 1100px;
+}
+
+button, input, select {
+    font: inherit;
+}
+
+button, a, input, select {
+    outline-offset: 3px;
+}
+
+.project-page {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 32px 88px 80px;
+}
+
+.project-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    min-height: 42px;
+}
+
+.project-heading h1 {
+    min-width: 0;
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.project-description {
+    margin: 12px 0 16px;
+    color: #607F7D;
+}
+
+.back-link, .repository-link {
+    color: #00857D;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.back-link {
+    display: block;
+    width: fit-content;
+}
+
+.project-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 448px;
+    align-items: start;
+    gap: 24px;
+    margin-top: 32px;
+}
+
+.tickets-panel, .repository-panel, .team-panel {
+    min-width: 0;
+    border: 1px solid #D8E3E1;
+    border-radius: 10px;
+    background: #FFFFFF;
+}
+
+.tickets-panel {
+    min-height: 605px;
+    padding: 15px 23px 24px;
+}
+
+.tickets-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 45px;
+}
+
+.project-layout h2 {
+    font-size: 24px;
+    line-height: 32px;
+}
+
+.button {
+    border: 1px solid transparent;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.create-ticket-link {
+    min-width: 176px;
+}
+
+.ticket-filters {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 141px 149px;
+    align-items: end;
+    gap: 16px;
+    margin-top: 4px;
+}
+
+.search-field {
+    min-width: 0;
+}
+
+.search-field label {
+    display: block;
+    margin-bottom: 5px;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 20px;
+}
+
+.ticket-filters input, .ticket-filters select {
+    width: 100%;
+    min-width: 0;
+    height: 45px;
+    padding: 0 15px;
+    border: 1px solid #D8E3E1;
+    border-radius: 6px;
+    background: #FFFFFF;
+    color: #607F7D;
+}
+
+.ticket-filters input {
+    color: #193130;
+}
+
+.ticket-filters input::placeholder {
+    color: #607F7D;
+    opacity: 1;
+}
+
+.ticket-filters select {
+    cursor: pointer;
+}
+
+.ticket-list {
+    display: grid;
+    gap: 14px;
+    margin-top: 25px;
+}
+
+.ticket-card {
+    display: block;
+    min-width: 0;
+    min-height: 99px;
+    padding: 11px 15px;
+    border: 1px solid #D8E3E1;
+    border-radius: 6px;
+}
+
+.ticket-card:hover {
+    border-color: #0F766E;
+    background: #F5F8F7;
+}
+
+.ticket-heading {
+    display: grid;
+    grid-template-columns: 70px minmax(0, 1fr) 96px;
+    align-items: baseline;
+    gap: 12px;
+}
+
+.ticket-number, .ticket-assignments {
+    color: #607F7D;
+    font-size: 13px;
+}
+
+.ticket-name {
+    margin: 0;
+    font-size: 16px;
+    line-height: 24px;
+    overflow-wrap: anywhere;
+}
+
+.ticket-status {
+    font-size: 14px;
+}
+
+.ticket-meta {
+    margin: 8px 0 2px;
+    font-size: 14px;
+    line-height: 20px;
+}
+
+.ticket-assignments {
+    margin: 0;
+    line-height: 18px;
+    overflow-wrap: anywhere;
+}
+
+.ticket-card.is-overdue {
+    border-left: 3px solid #B42318;
+    padding-left: 13px;
+}
+
+.ticket-card.is-overdue .ticket-meta {
+    color: #B42318;
+}
+
+.empty-tickets {
+    padding: 169px 16px 40px;
+    text-align: center;
+}
+
+.empty-tickets h3, .no-results h3 {
+    margin: 0 0 12px;
+    font-size: 28px;
+    font-weight: 400;
+    line-height: 36px;
+}
+
+.empty-tickets p, .no-results p {
+    margin: 0;
+    color: #607F7D;
+}
+
+.empty-tickets .button {
+    min-width: 224px;
+    margin-top: 42px;
+}
+
+.project-sidebar {
+    display: grid;
+    gap: 23px;
+}
+
+.repository-panel {
+    min-height: 229px;
+    padding: 15px 23px 24px;
+}
+
+.repository-name {
+    margin: 36px 0 48px;
+    overflow-wrap: anywhere;
+}
+
+.team-panel {
+    min-height: 253px;
+    padding: 15px 23px 33px;
+}
+
+.team-summary {
+    margin: 34px 0 0;
+    color: #607F7D;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+
+.secondary-button, .delete-project-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 45px;
+    padding: 10px 20px;
+    border: 1px solid #D8E3E1;
+    border-radius: 6px;
+    background: #FFFFFF;
+    color: #193130;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+}
+
+.secondary-button:hover {
+    background: #F5F8F7;
+}
+
+.manage-members-link {
+    width: 100%;
+    margin-top: 69px;
+}
+
+.delete-project-button {
+    flex-shrink: 0;
+    border-color: #F1C4BF;
+    color: #B42318;
+}
+
+.delete-project-button:hover {
+    background: #FFF4F2;
+}
+
+button:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+.page-error, .tickets-error {
+    color: #B42318;
+}
+
+.page-error {
+    margin-top: 24px;
+    padding: 16px;
+    border: 1px solid #F1C4BF;
+    border-radius: 8px;
+    background: #FFF4F2;
+}
+
+.page-error p {
+    margin: 0 0 12px;
+}
+
+.tickets-loading, .tickets-error, .no-results {
+    padding: 100px 16px 40px;
+    text-align: center;
+}
+
+.tickets-loading {
+    color: #607F7D;
+}
+
+.no-results .secondary-button {
+    margin-top: 24px;
+}
+
+body.modal-open {
+    overflow: hidden;
+}
+
+.delete-project-modal {
+    width: 640px;
+    max-width: none;
+    max-height: calc(100vh - 64px);
+    padding: 24px 31px 31px;
+    overflow-y: auto;
+    border: 1px solid #D8E3E1;
+    border-radius: 10px;
+    background: #FFFFFF;
+    color: #193130;
+}
+
+.delete-project-modal::backdrop {
+    background: rgb(25 49 48 / 35%);
+}
+
+.delete-modal-title {
+    margin: 0 0 20px;
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 36px;
+}
+
+.delete-modal-description {
+    margin: 0;
+    color: #607F7D;
+    line-height: 25px;
+    overflow-wrap: anywhere;
+}
+
+.delete-modal-description strong {
+    color: #193130;
+}
+
+.delete-modal-hint {
+    margin: 24px 0 0;
+    color: #607F7D;
+    font-size: 14px;
+    line-height: 20px;
+}
+
+.delete-modal-error {
+    margin: 16px 0 0;
+    color: #B42318;
+    font-size: 14px;
+    line-height: 20px;
+    overflow-wrap: anywhere;
+}
+
+.delete-modal-actions {
+    display: grid;
+    grid-template-columns: 180px minmax(0, 1fr);
+    gap: 68px;
+    margin-top: 56px;
+}
+
+.confirm-delete-button {
+    min-height: 45px;
+    padding: 10px 20px;
+    border: 1px solid #B42318;
+    border-radius: 6px;
+    background: #B42318;
+    color: #FFFFFF;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.confirm-delete-button:hover {
+    border-color: #912018;
+    background: #912018;
+}

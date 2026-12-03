@@ -10,9 +10,21 @@ const searchStatus = document.getElementById("search-status");
 
 const saveButton = document.getElementById("save-team-button");
 const addButton = form.querySelector("button");
+const removalDialog = document.getElementById("member-removal-modal");
+const transferDeveloper = document.getElementById("transfer-developer");
+const removalError = document.getElementById("member-removal-error");
+const removalConfirm = document.getElementById("confirm-member-removal");
+const removalCancel = document.getElementById("cancel-member-removal");
 
 const params = new URLSearchParams(location.search);
 const projectId = params.get("id");
+const returnUrl = projectId
+    ? `project.html?id=${encodeURIComponent(projectId)}`
+    : "projects.html";
+
+document.querySelectorAll(".back-link, .cancel-button").forEach(link => {
+    link.href = returnUrl;
+});
 
 const projectPath =
     `/api/projects/${encodeURIComponent(projectId || "")}`;
@@ -33,8 +45,12 @@ let canManage = false;
 let isLoading = false;
 let isSubmitting = false;
 let isAdding = false;
+let isRemoving = false;
+let removalContext = null;
+let removalRow = null;
 
 let users = [];
+let selectedUser = null;
 let searchTimer;
 let searchVersion = 0;
 
@@ -54,7 +70,7 @@ function showError(message = "") {
 }
 
 function updateControls() {
-    const busy = isLoading || isSubmitting;
+    const busy = isLoading || isSubmitting || isRemoving || Boolean(removalContext);
     const readOnly = Boolean(project) && !canManage;
 
     form.hidden = readOnly;
@@ -79,16 +95,19 @@ function updateControls() {
         element.disabled =
             busy ||
             !canManage ||
-            row.dataset.saved === "true" ||
+            (element.tagName === "SELECT" && row.dataset.saved === "true") ||
             element.dataset.fixedRole === "true";
     });
 
     document.getElementById("creator-role").disabled = true;
 
-    document.querySelector(".team-card").setAttribute(
-        "aria-busy",
-        String(busy)
-    );
+    options.querySelectorAll("button").forEach(button => {
+        button.disabled = busy || isAdding || !canManage;
+    });
+
+    if (busy || isAdding || !canManage) {
+        options.hidden = true;
+    }
 }
 
 function updateOptions() {
@@ -102,15 +121,35 @@ function updateOptions() {
             continue;
         }
 
-        const option = document.createElement("option");
+        const option = document.createElement("button");
+        option.type = "button";
+        option.className = "user-option";
+        option.dataset.userId = user.id;
 
-        option.value = user.userName;
-        option.label = user.isTeacher
+        const name = document.createElement("span");
+        name.className = "user-option-name";
+        name.textContent = user.userName;
+
+        const type = document.createElement("span");
+        type.className = "user-option-type";
+        type.textContent = user.isTeacher
             ? "Преподаватель"
             : "Пользователь";
 
+        option.append(name, type);
         options.append(option);
     }
+
+    options.hidden =
+        options.children.length === 0 ||
+        Boolean(selectedUser) ||
+        !canManage ||
+        isLoading ||
+        isSubmitting ||
+        isAdding ||
+        isRemoving ||
+        Boolean(removalContext) ||
+        document.activeElement !== search;
 }
 
 function renderMember(member, saved) {
@@ -118,6 +157,7 @@ function renderMember(member, saved) {
 
     row.dataset.userId = member.userId;
     row.dataset.saved = String(saved);
+    row.dataset.memberId = saved ? member.id : "";
 
     row.querySelector("[data-member-avatar]").textContent =
         getInitials(member.userName);
@@ -146,7 +186,7 @@ function renderMember(member, saved) {
         ? "Роль сохранённого участника"
         : `Роль: ${member.userName}`;
 
-    row.querySelector("[data-remove-member]").hidden = saved;
+    row.querySelector("[data-remove-member]").hidden = !canManage || member.role === "TeamLead";
 
     list.append(row);
 }
@@ -197,6 +237,9 @@ async function loadProject() {
 
         pendingMembers.clear();
         existingUserIds.clear();
+        users = [];
+        selectedUser = null;
+        search.value = "";
 
         list.querySelectorAll("[data-user-id]").forEach(row => {
             row.remove();
@@ -256,7 +299,7 @@ async function searchUsers(query, version) {
             `${projectPath}/available-users?search=${encodeURIComponent(query)}`
         );
 
-        if (version !== searchVersion || isSubmitting) {
+        if (version !== searchVersion || isSubmitting || isRemoving || removalContext) {
             return null;
         }
 
@@ -264,7 +307,7 @@ async function searchUsers(query, version) {
 
         updateOptions();
 
-        searchStatus.textContent = result.length
+        searchStatus.textContent = options.children.length
             ? "Выберите пользователя из списка."
             : "Пользователи не найдены.";
 
@@ -288,6 +331,7 @@ search.addEventListener("input", () => {
     const query = search.value.trim();
 
     users = [];
+    selectedUser = null;
 
     updateOptions();
     showError();
@@ -297,7 +341,7 @@ search.addEventListener("input", () => {
     if (
         query.length < 2 ||
         !canManage ||
-        isSubmitting
+        isSubmitting || isRemoving || removalContext
     ) {
         return;
     }
@@ -307,6 +351,75 @@ search.addEventListener("input", () => {
     }, 300);
 });
 
+search.addEventListener("focus", updateOptions);
+
+search.addEventListener("keydown", event => {
+    if (event.key === "Escape") {
+        clearTimeout(searchTimer);
+        ++searchVersion;
+        options.hidden = true;
+        event.preventDefault();
+    }
+
+    if (event.key === "ArrowDown" && !options.hidden) {
+        options.querySelector("button")?.focus();
+        event.preventDefault();
+    }
+});
+
+options.addEventListener("click", event => {
+    const button = event.target.closest(".user-option");
+
+    if (!button || !canManage || isLoading || isSubmitting || isAdding || isRemoving || removalContext) {
+        return;
+    }
+
+    const user = users.find(user => user.id === button.dataset.userId);
+
+    if (!user || existingUserIds.has(user.id) || pendingMembers.has(user.id)) {
+        return;
+    }
+
+    clearTimeout(searchTimer);
+    ++searchVersion;
+    selectedUser = user;
+    search.value = user.userName;
+    options.hidden = true;
+    searchStatus.textContent = `Выбран: ${user.userName}. Нажмите «Добавить в команду».`;
+    searchStatus.hidden = false;
+    showError();
+    search.focus();
+});
+
+options.addEventListener("keydown", event => {
+    const button = event.target.closest(".user-option");
+
+    if (!button) {
+        return;
+    }
+
+    if (event.key === "Escape") {
+        search.focus();
+        options.hidden = true;
+        event.preventDefault();
+        return;
+    }
+
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        const buttons = Array.from(options.querySelectorAll("button"));
+        const index = buttons.indexOf(button);
+        const step = event.key === "ArrowDown" ? 1 : -1;
+        buttons[(index + step + buttons.length) % buttons.length]?.focus();
+        event.preventDefault();
+    }
+});
+
+document.addEventListener("click", event => {
+    if (!event.target.closest(".user-search")) {
+        options.hidden = true;
+    }
+});
+
 form.addEventListener("submit", async event => {
     event.preventDefault();
 
@@ -314,7 +427,7 @@ form.addEventListener("submit", async event => {
         !canManage ||
         isLoading ||
         isSubmitting ||
-        isAdding
+        isAdding || isRemoving || removalContext
     ) {
         return;
     }
@@ -344,15 +457,19 @@ form.addEventListener("submit", async event => {
     showError();
 
     try {
-        const available = await searchUsers(query, version);
+        let user = selectedUser;
 
-        if (!available || version !== searchVersion) {
-            return;
+        if (!user || user.userName.toLowerCase() !== query.toLowerCase()) {
+            const available = await searchUsers(query, version);
+
+            if (!available || version !== searchVersion) {
+                return;
+            }
+
+            user = available.find(item =>
+                item.userName.toLowerCase() === query.toLowerCase()
+            );
         }
-
-        const user = available.find(item =>
-            item.userName.toLowerCase() === query.toLowerCase()
-        );
 
         if (!user) {
             showError("Выберите пользователя из списка найденных.");
@@ -380,6 +497,7 @@ form.addEventListener("submit", async event => {
 
         search.value = "";
         users = [];
+        selectedUser = null;
 
         updateOptions();
 
@@ -395,7 +513,7 @@ form.addEventListener("submit", async event => {
 list.addEventListener("change", event => {
     const select = event.target.closest("[data-member-role]");
 
-    if (!select || isSubmitting || !canManage) {
+    if (!select || isSubmitting || isRemoving || removalContext || !canManage) {
         return;
     }
 
@@ -407,14 +525,19 @@ list.addEventListener("change", event => {
     }
 });
 
-list.addEventListener("click", event => {
+list.addEventListener("click", async event => {
     const button = event.target.closest("[data-remove-member]");
 
-    if (!button || isSubmitting || !canManage) {
+    if (!button || isLoading || isSubmitting || isAdding || isRemoving || removalContext || !canManage) {
         return;
     }
 
     const row = button.closest(".member-row");
+
+    if (row.dataset.saved === "true") {
+        await beginMemberRemoval(row);
+        return;
+    }
 
     if (!pendingMembers.delete(row.dataset.userId)) {
         return;
@@ -426,8 +549,154 @@ list.addEventListener("click", event => {
     showError();
 });
 
+function showRemovalError(message = "") {
+    removalError.textContent = message;
+    removalError.hidden = !message;
+}
+
+function updateRemovalControls() {
+    const developers = removalContext?.developers || [];
+    const validTarget = developers.some(developer => developer.id === transferDeveloper.value);
+    transferDeveloper.disabled = isRemoving || developers.length === 0;
+    removalCancel.disabled = isRemoving;
+    removalConfirm.disabled = isRemoving || !removalContext || !validTarget;
+    removalConfirm.textContent = isRemoving ? "Удаляем..." : "Передать и удалить";
+}
+
+function openMemberRemoval(row, details) {
+    removalRow = row;
+    removalContext = details;
+    transferDeveloper.replaceChildren(new Option("Выберите разработчика", ""));
+
+    for (const developer of details.developers) {
+        transferDeveloper.append(new Option(developer.userName, developer.id));
+    }
+
+    transferDeveloper.value = "";
+    document.getElementById("member-removal-description").textContent =
+        `У участника «${details.userName}» назначено тикетов: ${details.assignedTicketsCount}. Передайте их другому разработчику, чтобы продолжить.`;
+    showRemovalError(details.developers.length
+        ? ""
+        : "Нет другого сохранённого разработчика. Сначала добавьте его в команду и сохраните изменения.");
+    options.hidden = true;
+    updateRemovalControls();
+    removalDialog.showModal();
+    document.body.classList.add("member-modal-open");
+}
+
+async function removeSavedMember(row, targetId = null) {
+    await removeProjectMember(projectId, row.dataset.memberId, targetId);
+    existingUserIds.delete(row.dataset.userId);
+    project.members = project.members.filter(member => member.id !== row.dataset.memberId);
+    row.remove();
+    updateOptions();
+}
+
+async function beginMemberRemoval(row) {
+    isRemoving = true;
+    clearTimeout(searchTimer);
+    ++searchVersion;
+    showError();
+    updateControls();
+
+    try {
+        const details = await getMemberRemovalDetails(projectId, row.dataset.memberId);
+
+        if (details.assignedTicketsCount > 0) {
+            openMemberRemoval(row, details);
+        } else {
+            try {
+                await removeSavedMember(row);
+            } catch (error) {
+                if (error.status !== 409 || details.role !== "Developer") {
+                    throw error;
+                }
+
+                const fresh = await getMemberRemovalDetails(projectId, row.dataset.memberId);
+
+                if (fresh.assignedTicketsCount === 0) {
+                    throw error;
+                }
+
+                openMemberRemoval(row, fresh);
+            }
+        }
+    } catch (error) {
+        showError(error.message);
+    } finally {
+        isRemoving = false;
+        updateControls();
+        updateRemovalControls();
+    }
+}
+
+function closeMemberRemoval() {
+    if (!isRemoving && removalDialog.open) {
+        removalDialog.close();
+    }
+}
+
+transferDeveloper.addEventListener("change", updateRemovalControls);
+removalCancel.addEventListener("click", closeMemberRemoval);
+
+removalDialog.addEventListener("cancel", event => {
+    if (isRemoving) {
+        event.preventDefault();
+    }
+});
+
+removalDialog.addEventListener("close", () => {
+    const previousRow = removalRow;
+    removalContext = null;
+    removalRow = null;
+    document.body.classList.remove("member-modal-open");
+    updateControls();
+
+    if (previousRow?.isConnected) {
+        previousRow.querySelector("[data-remove-member]").focus();
+    } else {
+        search.focus();
+    }
+});
+
+removalDialog.addEventListener("click", event => {
+    if (event.target !== removalDialog) {
+        return;
+    }
+
+    const bounds = removalDialog.getBoundingClientRect();
+
+    if (event.clientX < bounds.left || event.clientX > bounds.right ||
+        event.clientY < bounds.top || event.clientY > bounds.bottom) {
+        closeMemberRemoval();
+    }
+});
+
+removalConfirm.addEventListener("click", async () => {
+    if (!canManage || !removalContext || !removalRow || isRemoving || !removalDialog.open ||
+        !removalContext.developers.some(developer => developer.id === transferDeveloper.value)) {
+        return;
+    }
+
+    isRemoving = true;
+    showRemovalError();
+    updateRemovalControls();
+
+    try {
+        await removeSavedMember(removalRow, transferDeveloper.value);
+        isRemoving = false;
+        removalDialog.close();
+    } catch (error) {
+        showRemovalError(`${error.message} Если состав команды изменился, закройте окно и откройте удаление заново.`);
+    } finally {
+        isRemoving = false;
+        updateControls();
+        updateRemovalControls();
+    }
+});
+
 saveButton.addEventListener("click", async () => {
-    if (isLoading || isSubmitting || isAdding) {
+    if (isLoading || isSubmitting || isAdding || isRemoving || removalContext) {
         return;
     }
 
@@ -441,7 +710,7 @@ saveButton.addEventListener("click", async () => {
     }
 
     if (!pendingMembers.size) {
-        location.assign("projects.html");
+        location.assign(returnUrl);
         return;
     }
 
@@ -466,7 +735,7 @@ saveButton.addEventListener("click", async () => {
             )
         });
 
-        location.assign("projects.html");
+        location.assign(returnUrl);
     } catch (error) {
         if (error.status === 401) {
             location.replace("login.html");
@@ -481,7 +750,7 @@ saveButton.addEventListener("click", async () => {
 
 document.querySelectorAll(".back-link, .cancel-button").forEach(link => {
     link.addEventListener("click", event => {
-        if (isSubmitting) {
+        if (isSubmitting || isRemoving) {
             event.preventDefault();
         }
     });

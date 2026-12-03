@@ -46,15 +46,29 @@ public sealed class ProjectMembersController : ControllerBase
         return ToResponse(result, StatusCodes.Status201Created);
     }
 
-    [HttpDelete("members/{memberId:guid}")]
-    public async Task<IActionResult> RemoveMember(Guid projectId, Guid memberId)
+    [HttpGet("members/{memberId:guid}/removal")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> GetRemovalDetails(Guid projectId, Guid memberId)
     {
         if (!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var actorId))
         {
             return Unauthorized();
         }
 
-        var result = await _projectMemberService.RemoveMemberAsync(projectId, actorId, memberId);
+        var result = await _projectMemberService.GetRemovalDetailsAsync(projectId, actorId, memberId);
+
+        return ToResponse(result, StatusCodes.Status200OK);
+    }
+
+    [HttpDelete("members/{memberId:guid}")]
+    public async Task<IActionResult> RemoveMember(Guid projectId, Guid memberId, [FromQuery] Guid? transferToDeveloperId = null)
+    {
+        if (!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var actorId))
+        {
+            return Unauthorized();
+        }
+
+        var result = await _projectMemberService.RemoveMemberAsync(projectId, actorId, memberId, transferToDeveloperId);
 
         if (result.Status == ProjectMembersStatus.Success)
         {

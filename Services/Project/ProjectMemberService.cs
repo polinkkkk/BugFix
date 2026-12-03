@@ -1,3 +1,4 @@
+using System.Data;
 using BugFix.Api.Data;
 using BugFix.Api.Models;
 using BugFix.Api.Views.Projects;
@@ -203,7 +204,7 @@ public sealed class ProjectMemberService : IProjectMemberService
         return new(ProjectMembersStatus.Success, addedMembers);
     }
 
-    public async Task<ProjectMembersResult<bool>> RemoveMemberAsync(Guid projectId, Guid actorId, Guid memberId)
+    public async Task<ProjectMembersResult<ProjectMemberRemovalDto>> GetRemovalDetailsAsync(Guid projectId, Guid actorId, Guid memberId)
     {
         var access = await CheckAccessAsync(projectId, actorId);
 
@@ -213,47 +214,185 @@ public sealed class ProjectMemberService : IProjectMemberService
         }
 
         var member = await _db.ProjectMembers
-            .SingleOrDefaultAsync(member => member.Id == memberId && member.ProjectId == projectId);
+            .AsNoTracking()
+            .Where(member => member.Id == memberId && member.ProjectId == projectId)
+            .Select(member => new
+            {
+                member.Id,
+                member.User.UserName,
+                Role = EF.Property<string>(member, "Role")
+            })
+            .SingleOrDefaultAsync();
 
         if (member is null)
         {
             return new(ProjectMembersStatus.MemberNotFound);
         }
 
-        if (member is TeamLead)
+        if (member.Role == "TeamLead")
         {
-            return new(
-                ProjectMembersStatus.Conflict,
-                Message: "Тимлида нельзя исключить из состава ПО."
-            );
+            return new(ProjectMembersStatus.Conflict, Message: "Тимлида нельзя исключить из состава ПО.");
         }
 
-        _db.ProjectMembers.Remove(member);
+        var assignedCount = member.Role == "Developer"
+            ? await _db.TicketAssignments.CountAsync(assignment => assignment.DeveloperId == memberId)
+            : 0;
 
+        IReadOnlyList<ProjectMemberDto> developers = Array.Empty<ProjectMemberDto>();
+
+        if (assignedCount > 0)
+        {
+            developers = await _db.ProjectMembers
+                .OfType<Developer>()
+                .AsNoTracking()
+                .Where(developer => developer.ProjectId == projectId && developer.Id != memberId && !developer.User.IsTeacher)
+                .OrderBy(developer => developer.User.UserName)
+                .ThenBy(developer => developer.Id)
+                .Select(developer => new ProjectMemberDto(
+                    developer.Id, developer.UserId, developer.User.UserName!, "Developer"))
+                .ToListAsync();
+        }
+
+        return new(ProjectMembersStatus.Success, new ProjectMemberRemovalDto(
+            member.Id, member.UserName!, member.Role, assignedCount, developers));
+    }
+
+    public async Task<ProjectMembersResult<bool>> RemoveMemberAsync(Guid projectId, Guid actorId, Guid memberId, Guid? transferToDeveloperId = null)
+    {
         try
         {
+            await using var transaction = await _db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+
+            var access = await CheckAccessAsync(projectId, actorId);
+
+            if (access != ProjectMembersStatus.Success)
+            {
+                return new(access);
+            }
+
+            var member = await _db.ProjectMembers
+                .Include(member => member.User)
+                .SingleOrDefaultAsync(member => member.Id == memberId && member.ProjectId == projectId);
+
+            if (member is null)
+            {
+                return new(ProjectMembersStatus.MemberNotFound);
+            }
+
+            if (member is TeamLead)
+            {
+                return new(ProjectMembersStatus.Conflict, Message: "Тимлида нельзя исключить из состава ПО.");
+            }
+
+            Developer? replacement = null;
+
+            if (transferToDeveloperId.HasValue)
+            {
+                if (member is not Developer || transferToDeveloperId == Guid.Empty || transferToDeveloperId == memberId)
+                {
+                    return new(
+                        ProjectMembersStatus.InvalidRequest,
+                        Message: "Выберите другого разработчика этого ПО.",
+                        Field: "transferToDeveloperId");
+                }
+
+                replacement = await _db.ProjectMembers
+                    .OfType<Developer>()
+                    .AsNoTracking()
+                    .Include(developer => developer.User)
+                    .SingleOrDefaultAsync(developer =>
+                        developer.Id == transferToDeveloperId.Value &&
+                        developer.ProjectId == projectId && !developer.User.IsTeacher);
+
+                if (replacement is null)
+                {
+                    return new(
+                        ProjectMembersStatus.InvalidRequest,
+                        Message: "Получатель должен быть действующим разработчиком этого ПО.",
+                        Field: "transferToDeveloperId");
+                }
+            }
+
+            var assignedTickets = member is Developer
+                ? await _db.Tickets
+                    .Include(ticket => ticket.Assignments)
+                    .Where(ticket => ticket.ProjectId == projectId &&
+                        ticket.Assignments.Any(assignment => assignment.DeveloperId == memberId))
+                    .OrderBy(ticket => ticket.Id)
+                    .ToListAsync()
+                : new List<Ticket>();
+
+            if (assignedTickets.Count > 0 && replacement is null)
+            {
+                return new(
+                    ProjectMembersStatus.Conflict,
+                    Message: "У разработчика есть назначенные тикеты. Выберите, кому их передать.");
+            }
+
+            var nowUtc = DateTime.UtcNow;
+
+            foreach (var ticket in assignedTickets)
+            {
+                var oldAssignment = ticket.Assignments.Single(assignment => assignment.DeveloperId == memberId);
+                _db.TicketAssignments.Remove(oldAssignment);
+
+                if (!ticket.Assignments.Any(assignment => assignment.DeveloperId == replacement!.Id))
+                {
+                    _db.TicketAssignments.Add(new TicketAssignment
+                    {
+                        TicketId = ticket.Id,
+                        DeveloperId = replacement!.Id
+                    });
+                }
+
+                ticket.Version = Guid.NewGuid();
+                ticket.History.Add(new TicketHistoryEntry
+                {
+                    TicketId = ticket.Id,
+                    ActorUserId = actorId,
+                    Action = "AssignmentsTransferred",
+                    Details = $"Ответственный: {member.User.UserName} --> {replacement!.User.UserName}. Участник исключён из ПО. Остальные ответственные сохранены.",
+                    CreatedAtUtc = nowUtc
+                });
+            }
+
+            _db.ProjectMembers.Remove(member);
             await _db.SaveChangesAsync();
+            await transaction.CommitAsync();
+
+            return new(ProjectMembersStatus.Success, true);
         }
         catch (DbUpdateConcurrencyException)
         {
-            return new(
-                ProjectMembersStatus.Conflict,
-                Message: "Участник уже удалён. Обновите состав команды."
-            );
+            return new(ProjectMembersStatus.Conflict, Message: "Тикеты или участники изменились. Обновите команду и повторите удаление.");
         }
         catch (DbUpdateException exception) when (
-            exception.InnerException is PostgresException
-            {
-                SqlState: PostgresErrorCodes.ForeignKeyViolation
-            })
+            exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.ForeignKeyViolation })
         {
-            return new(
-                ProjectMembersStatus.Conflict,
-                Message: "Участник связан с другими данными ПО и не может быть исключён."
-            );
+            return new(ProjectMembersStatus.Conflict,
+                Message: "Участник связан с другими данными ПО либо состав команды изменился. Обновите данные. Автора существующих тикетов исключить нельзя.");
+        }
+        catch (Exception exception) when (IsConcurrentAssignmentChange(exception))
+        {
+            return new(ProjectMembersStatus.Conflict, Message: "Назначения или состав команды изменились. Повторите операцию с актуальными данными.");
+        }
+    }
+
+    private static bool IsConcurrentAssignmentChange(Exception exception)
+    {
+        for (Exception? current = exception; current is not null; current = current.InnerException)
+        {
+            if (current is PostgresException
+                {
+                    SqlState: PostgresErrorCodes.SerializationFailure or PostgresErrorCodes.DeadlockDetected or PostgresErrorCodes.UniqueViolation
+                }
+            )
+            {
+                return true;
+            }
         }
 
-        return new(ProjectMembersStatus.Success, true);
+        return false;
     }
 
     private async Task<ProjectMembersStatus> CheckAccessAsync(Guid projectId, Guid actorId)

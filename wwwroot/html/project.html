@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Проект — BugFix</title>
+    <link rel="stylesheet" href="../css/project.css">
+    <script src="../js/api.js" defer></script>
+    <script src="../js/project.js" defer></script>
+</head>
+<body>
+    <header class="header">
+        <a class="brand" href="projects.html">
+            <span class="brand-mark">B</span>
+            <span class="brand-title">BugFix</span>
+        </a>
+        <div class="header-actions">
+            <span class="notifications" title="Уведомления">
+                <svg width="28" height="32" viewBox="0 0 28 32" fill="none">
+                    <path d="M5 13a9 9 0 0 1 18 0v7l3 4H2l3-4v-7ZM10 28a4 4 0 0 0 8 0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </span>
+            <div class="avatar" id="avatar">…</div>
+        </div>
+    </header>
+
+    <main class="project-page">
+        <div class="project-heading">
+            <h1 id="project-name">Проект</h1>
+            <button class="delete-project-button" id="delete-project" type="button" hidden>Удалить проект</button>
+        </div>
+        <p class="project-description" id="project-description">Загружаем данные проекта...</p>
+        <a class="back-link" href="projects.html">← Все проекты</a>
+
+        <div class="page-error" id="page-error" hidden>
+            <p id="page-error-text"></p>
+            <button class="secondary-button" id="retry-project" type="button">Повторить загрузку</button>
+        </div>
+
+        <div class="project-layout" id="project-content" hidden>
+            <section class="tickets-panel">
+                <div class="tickets-heading">
+                    <h2>Тикеты проекта</h2>
+                    <a class="button create-ticket-link" id="create-ticket" hidden>+ Создать тикет</a>
+                </div>
+
+                <form class="ticket-filters" id="ticket-filters" hidden>
+                    <div class="search-field">
+                        <label for="ticket-search">Поиск</label>
+                        <input id="ticket-search" name="search" type="search" placeholder="Поиск по названию" autocomplete="off">
+                    </div>
+                    <select id="status-filter" name="status" title="Статус тикета">
+                        <option value="">Статус</option>
+                        <option value="New">Новый</option>
+                        <option value="InProgress">В работе</option>
+                        <option value="InReview">На проверке</option>
+                        <option value="Closed">Закрыт</option>
+                    </select>
+                    <select id="priority-filter" name="priority" title="Приоритет тикета">
+                        <option value="">Приоритет</option>
+                        <option value="1">Приоритет: 1</option>
+                        <option value="2">Приоритет: 2</option>
+                        <option value="3">Приоритет: 3</option>
+                    </select>
+                </form>
+
+                <p class="tickets-loading" id="tickets-loading">Загружаем тикеты...</p>
+                <div class="tickets-error" id="tickets-error" hidden>
+                    <p id="tickets-error-text"></p>
+                    <button class="secondary-button" id="retry-tickets" type="button">Повторить загрузку</button>
+                </div>
+                <div class="empty-tickets" id="empty-tickets" hidden>
+                    <h3>Тикетов пока нет</h3>
+                    <p>Здесь появятся сообщения об ошибках.</p>
+                    <a class="button create-ticket-link" id="create-first-ticket" hidden>+ Создать первый тикет</a>
+                </div>
+                <div class="no-results" id="no-results" hidden>
+                    <h3>Тикеты не найдены</h3>
+                    <p>Попробуйте изменить поиск или фильтры.</p>
+                    <button class="secondary-button" id="reset-filters" type="button">Сбросить фильтры</button>
+                </div>
+                <div class="ticket-list" id="ticket-list" hidden></div>
+            </section>
+
+            <aside class="project-sidebar">
+                <section class="repository-panel">
+                    <h2>Репозиторий</h2>
+                    <p class="repository-name" id="repository-name"></p>
+                    <a class="repository-link" id="repository-link" target="_blank" rel="noopener noreferrer" hidden>Открыть репозиторий ↗</a>
+                </section>
+                <section class="team-panel">
+                    <h2>Команда</h2>
+                    <p class="team-summary" id="team-summary"></p>
+                    <a class="secondary-button manage-members-link" id="manage-members" hidden>Управлять участниками</a>
+                </section>
+            </aside>
+        </div>
+    </main>
+
+    <dialog class="delete-project-modal" id="delete-project-modal">
+        <h2 class="delete-modal-title">Удалить ПО?</h2>
+        <p class="delete-modal-description">Вы действительно хотите удалить ПО «<strong id="delete-project-name"></strong>»?</p>
+        <p class="delete-modal-description">Все тикеты этого ПО и история изменений будут удалены.</p>
+        <p class="delete-modal-hint">Это действие нельзя отменить.</p>
+        <p class="delete-modal-error" id="delete-modal-error" hidden></p>
+        <div class="delete-modal-actions">
+            <button class="secondary-button" id="cancel-delete-project" type="button" autofocus>Отмена</button>
+            <button class="confirm-delete-button" id="confirm-delete-project" type="button">Удалить ПО</button>
+        </div>
+    </dialog>
+
+    <template id="ticket-template">
+        <a class="ticket-card">
+            <div class="ticket-heading">
+                <span class="ticket-number"></span>
+                <h3 class="ticket-name"></h3>
+                <span class="ticket-status"></span>
+            </div>
+            <p class="ticket-meta"></p>
+            <p class="ticket-assignments"></p>
+        </a>
+    </template>
+</body>
+</html>
