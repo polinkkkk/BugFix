@@ -225,8 +225,7 @@ select {
     text-align: left;
 }
 
-.user-option:hover,
-.user-option:focus-visible {
+.user-option:hover {
     outline: none;
     background-color: #e5f3f0;
 }
@@ -242,8 +241,7 @@ select {
     font-size: 13px;
 }
 
-.add-member-controls input:focus,
-.member-role:focus-visible {
+.add-member-controls input:focus {
     outline: 2px solid #0e7972;
     outline-offset: 2px;
 }
@@ -363,8 +361,8 @@ select {
     right: 22px;
     width: 6px;
     height: 6px;
-    border-right: 1.5px solid #1b3331;
-    border-bottom: 1.5px solid #1b3331;
+    border-right: 1.5px solid #607f7c;
+    border-bottom: 1.5px solid #607f7c;
     transform: rotate(45deg);
     pointer-events: none;
     content: "";
@@ -377,7 +375,7 @@ select {
     appearance: none;
     border: 1px solid #d8e3e1;
     border-radius: 6px;
-    background-color: #e5f3f0;
+    background-color: #ffffff;
     color: #1b3331;
 }
 
@@ -385,6 +383,84 @@ select {
     opacity: 1;
     cursor: default;
     -webkit-text-fill-color: #1b3331;
+}
+
+.role-select-open {
+    z-index: 30;
+}
+
+.role-select-trigger {
+    display: block;
+    text-align: left;
+    line-height: 20px;
+}
+
+.role-select-trigger:hover:not(:disabled) {
+    border-color: #91b6b1;
+}
+
+.role-select-trigger:disabled {
+    opacity: 1;
+    cursor: default;
+    -webkit-text-fill-color: currentColor;
+}
+
+.creator-row .role-select-trigger:disabled {
+    background-color: #eef2f1;
+    border-color: #d8e3e1;
+    color: #607f7c;
+}
+
+.role-select-menu {
+    position: absolute;
+    top: calc(100% - 1px);
+    left: 0;
+    right: 0;
+    padding: 4px;
+    border: 1px solid #d8e3e1;
+    border-radius: 0 0 6px 6px;
+    background-color: #ffffff;
+    box-shadow: 0 2px 2px rgb(27 51 49 / 10%);
+}
+
+.role-select-open .role-select-trigger {
+    border-radius: 6px 6px 0 0;
+}
+
+.role-select-option {
+    position: relative;
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    padding: 12px 36px 12px 12px;
+    border: none;
+    border-radius: 2px;
+    background-color: #ffffff;
+    color: #1b3331;
+    line-height: 20px;
+    text-align: left;
+}
+
+.role-select-option:hover {
+    background-color: #f0f7f5;
+}
+
+.role-select-option-selected,
+.role-select-option-selected:hover {
+    background-color: #e5f3f0;
+    font-weight: 700;
+}
+
+.role-select-option-selected::after {
+    position: absolute;
+    top: 15px;
+    right: 15px;
+    width: 6px;
+    height: 11px;
+    border-right: 2px solid #0f766e;
+    border-bottom: 2px solid #0f766e;
+    transform: rotate(45deg);
+    content: "";
 }
 
 .remove-member-button {

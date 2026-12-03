@@ -69,6 +69,142 @@ function showError(message = "") {
     errorMessage.hidden = !message;
 }
 
+function closeRoleSelects(except = null) {
+    list.querySelectorAll(".role-select").forEach(wrapper => {
+        if (wrapper === except) {
+            return;
+        }
+
+        wrapper.classList.remove("role-select-open");
+        wrapper.querySelector(".role-select-menu").hidden = true;
+    });
+}
+
+function syncRoleSelect(select) {
+    const wrapper = select.closest(".role-select");
+
+    if (!wrapper) {
+        return;
+    }
+
+    const trigger = wrapper.querySelector(".role-select-trigger");
+    trigger.textContent = select.selectedOptions[0]?.textContent || "Выберите роль";
+    trigger.disabled = select.disabled;
+    trigger.title = select.title;
+    trigger.setAttribute("aria-label", `${select.title}: ${trigger.textContent}`);
+
+    wrapper.querySelectorAll(".role-select-option").forEach(option => {
+        const selected = option.dataset.value === select.value;
+        option.classList.toggle("role-select-option-selected", selected);
+        option.setAttribute("aria-selected", String(selected));
+        option.disabled = select.disabled;
+    });
+
+    if (select.disabled) {
+        wrapper.classList.remove("role-select-open");
+        wrapper.querySelector(".role-select-menu").hidden = true;
+        trigger.setAttribute("aria-expanded", "false");
+    }
+}
+
+function createRoleSelect(select) {
+    const wrapper = select.parentElement;
+    wrapper.classList.add("role-select");
+    select.hidden = true;
+
+    const trigger = document.createElement("button");
+    trigger.type = "button";
+    trigger.className = "member-role role-select-trigger";
+
+    const menu = document.createElement("div");
+    menu.className = "role-select-menu";
+    menu.hidden = true;
+
+    for (const nativeOption of select.options) {
+        const option = document.createElement("button");
+        option.type = "button";
+        option.className = "role-select-option";
+        option.dataset.value = nativeOption.value;
+        option.textContent = nativeOption.textContent;
+        option.setAttribute("role", "option");
+
+        option.addEventListener("click", () => {
+            if (select.disabled) {
+                return;
+            }
+
+            select.value = nativeOption.value;
+            select.dispatchEvent(new Event("change", { bubbles: true }));
+            syncRoleSelect(select);
+            closeRoleSelects();
+            trigger.focus();
+        });
+
+        menu.append(option);
+    }
+
+    function openMenu(focusOption = false) {
+        if (select.disabled) {
+            return;
+        }
+
+        closeRoleSelects(wrapper);
+        menu.hidden = false;
+        wrapper.classList.add("role-select-open");
+
+        if (focusOption) {
+            menu.querySelector(".role-select-option-selected")?.focus();
+        }
+    }
+
+    trigger.addEventListener("click", () => {
+        if (menu.hidden) {
+            openMenu();
+        } else {
+            closeRoleSelects();
+        }
+    });
+
+    wrapper.addEventListener("keydown", event => {
+        if (event.key === "Escape") {
+            closeRoleSelects();
+            trigger.focus();
+            event.preventDefault();
+            return;
+        }
+
+        if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) {
+            return;
+        }
+
+        event.preventDefault();
+
+        if (menu.hidden) {
+            openMenu(true);
+            return;
+        }
+
+        const buttons = Array.from(menu.querySelectorAll("button:not(:disabled)"));
+        const current = buttons.indexOf(document.activeElement);
+        const index = event.key === "Home" ? 0
+            : event.key === "End" ? buttons.length - 1
+            : current < 0 ? buttons.findIndex(button => button.dataset.value === select.value)
+            : (current + (event.key === "ArrowDown" ? 1 : -1) + buttons.length) % buttons.length;
+
+        buttons[index]?.focus();
+    });
+
+    wrapper.addEventListener("focusout", event => {
+        if (!wrapper.contains(event.relatedTarget)) {
+            closeRoleSelects();
+        }
+    });
+
+    select.addEventListener("change", () => syncRoleSelect(select));
+    wrapper.append(trigger, menu);
+    syncRoleSelect(select);
+}
+
 function updateControls() {
     const busy = isLoading || isSubmitting || isRemoving || Boolean(removalContext);
     const readOnly = Boolean(project) && !canManage;
@@ -100,6 +236,8 @@ function updateControls() {
     });
 
     document.getElementById("creator-role").disabled = true;
+
+    list.querySelectorAll("select.member-role").forEach(syncRoleSelect);
 
     options.querySelectorAll("button").forEach(button => {
         button.disabled = busy || isAdding || !canManage;
@@ -185,6 +323,8 @@ function renderMember(member, saved) {
     select.title = saved
         ? "Роль сохранённого участника"
         : `Роль: ${member.userName}`;
+
+    createRoleSelect(select);
 
     row.querySelector("[data-remove-member]").hidden = !canManage || member.role === "TeamLead";
 
@@ -417,6 +557,10 @@ options.addEventListener("keydown", event => {
 document.addEventListener("click", event => {
     if (!event.target.closest(".user-search")) {
         options.hidden = true;
+    }
+
+    if (!event.target.closest(".role-select")) {
+        closeRoleSelects();
     }
 });
 
@@ -756,4 +900,5 @@ document.querySelectorAll(".back-link, .cancel-button").forEach(link => {
     });
 });
 
+createRoleSelect(document.getElementById("creator-role"));
 loadProject();
