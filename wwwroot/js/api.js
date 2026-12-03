@@ -31,7 +31,10 @@ async function postJson(url, body) {
             ? "Ошибка сервера. Повторите попытку позже."
             : errors || data?.title || "Не удалось выполнить запрос.";
 
-        throw new Error(message);
+        const error = new Error(message);
+        error.status = response.status;
+        error.errors = data?.errors || {};
+        throw error;
     }
 
     return data;
