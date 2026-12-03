@@ -6,6 +6,8 @@
 # dotenv files
 .env
 
+.vscode/
+.config/
 appsettings.*.json
 
 # User-specific files

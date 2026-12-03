@@ -69,10 +69,12 @@ form.addEventListener("submit", async (event) => {
 
     if (email === "") {
         showFieldError(emailInput, "Введите электронную почту.");
-    } else if (
+    } 
+    else if (
         emailInput.validity.typeMismatch ||
         !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
-    ) {
+    )
+    {
         showFieldError(
             emailInput,
             "Введите email в формате name@example.com."

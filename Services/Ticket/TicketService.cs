@@ -281,6 +281,8 @@ public sealed class TicketService : ITicketService
                     .ToList())
             {
                 Version = ticket.Version,
+                Release = ticket.Release,
+                CommitLinks = ticket.CommitLinks,
 
                 Assignments = ticket.Assignments
                     .OrderBy(assignment => assignment.Developer.User.UserName)
@@ -300,6 +302,171 @@ public sealed class TicketService : ITicketService
         }
 
         return new(TicketOperationStatus.Success, ticket);
+    }
+
+    public async Task<TicketOperationResult<TicketDetailsDto>> SubmitAsync(Guid projectId, Guid ticketId, Guid userId, SubmitTicketRequest request)
+    {
+        var access = await CheckReadAccessAsync(projectId, userId);
+
+        if (access.Status != TicketOperationStatus.Success)
+        {
+            return new(access.Status, Message: access.Message);
+        }
+
+        var developer = await _db.ProjectMembers
+            .OfType<Developer>()
+            .AsNoTracking()
+            .Where(member =>
+                member.ProjectId == projectId &&
+                member.UserId == userId &&
+                !member.User.IsTeacher)
+            .Select(member => new { member.Id })
+            .SingleOrDefaultAsync();
+
+        if (developer is null)
+        {
+            return new(
+                TicketOperationStatus.Forbidden,
+                Message: "Отправить исправление может только разработчик этого ПО."
+            );
+        }
+
+        var ticket = await _db.Tickets
+            .Include(ticket => ticket.Assignments)
+            .SingleOrDefaultAsync(ticket =>
+                ticket.ProjectId == projectId &&
+                ticket.Id == ticketId);
+
+        if (ticket is null)
+        {
+            return new(TicketOperationStatus.TicketNotFound);
+        }
+
+        if (request.Version is null || request.Version == Guid.Empty)
+        {
+            return new(
+                TicketOperationStatus.InvalidRequest,
+                Message: "Укажите версию тикета из актуальной карточки.",
+                Field: "version"
+            );
+        }
+
+        if (request.Version.Value != ticket.Version)
+        {
+            return new(
+                TicketOperationStatus.Conflict,
+                Message: "Тикет уже изменён. Обновите карточку перед отправкой."
+            );
+        }
+
+        if (ticket.Status != TicketStatus.InProgress)
+        {
+            return new(
+                TicketOperationStatus.Conflict,
+                Message: "Отправить на проверку можно только тикет со статусом «В работе»."
+            );
+        }
+
+        if (!ticket.Assignments.Any(assignment => assignment.DeveloperId == developer.Id))
+        {
+            return new(
+                TicketOperationStatus.Forbidden,
+                Message: "Отправить исправление может только ответственный разработчик."
+            );
+        }
+
+        var release = request.Release?.Trim();
+
+        if (string.IsNullOrWhiteSpace(release) || release.Length > 100)
+        {
+            return new(
+                TicketOperationStatus.InvalidRequest,
+                Message: "Укажите релиз длиной от 1 до 100 символов.",
+                Field: "release"
+            );
+        }
+
+        if (request.CommitLinks is null || request.CommitLinks.Count is < 1 or > 10)
+        {
+            return new(
+                TicketOperationStatus.InvalidRequest,
+                Message: "Добавьте от 1 до 10 ссылок на коммиты или MR.",
+                Field: "commitLinks"
+            );
+        }
+
+        var links = new List<string>();
+        var uniqueLinks = new HashSet<string>(StringComparer.Ordinal);
+
+        for (var index = 0; index < request.CommitLinks.Count; index++)
+        {
+            var link = request.CommitLinks[index]?.Trim();
+
+            if (string.IsNullOrWhiteSpace(link) ||
+                link.Length > 500 ||
+                !Uri.TryCreate(link, UriKind.Absolute, out var uri) ||
+                (uri.Scheme != Uri.UriSchemeHttp &&
+                uri.Scheme != Uri.UriSchemeHttps) ||
+                string.IsNullOrWhiteSpace(uri.Host)
+            )
+            {
+                return new(
+                    TicketOperationStatus.InvalidRequest,
+                    Message: "Укажите абсолютную HTTP/HTTPS-ссылку длиной до 500 символов.",
+                    Field: $"commitLinks[{index}]"
+                );
+            }
+
+            if (!uniqueLinks.Add(link))
+            {
+                return new(
+                    TicketOperationStatus.InvalidRequest,
+                    Message: "Ссылки на коммиты или MR не должны повторяться.",
+                    Field: $"commitLinks[{index}]"
+                );
+            }
+
+            links.Add(link);
+        }
+
+        ticket.Release = release;
+        ticket.CommitLinks = links.ToArray();
+        ticket.Status = TicketStatus.InReview;
+        ticket.Version = Guid.NewGuid();
+
+        ticket.History.Add(new TicketHistoryEntry
+        {
+            TicketId = ticket.Id,
+            ActorUserId = userId,
+            Action = "SubmittedForReview",
+            Details = $"Статус: В работе --> На проверке.\nРелиз: {release}.\nСсылки на коммиты/MR:\n{string.Join("\n", links)}",
+            CreatedAtUtc = DateTime.UtcNow
+        });
+
+        try
+        {
+            await _db.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return new(
+                TicketOperationStatus.Conflict,
+                Message: "Тикет изменён другим пользователем. Обновите карточку."
+            );
+        }
+        catch (DbUpdateException exception) when (
+            exception.InnerException is PostgresException
+            {
+                SqlState: PostgresErrorCodes.ForeignKeyViolation
+            })
+        {
+            return new(
+                TicketOperationStatus.Conflict,
+                Message: "ПО или состав команды изменились. Обновите данные."
+            );
+        }
+
+        return await GetByIdAsync(projectId, ticketId, userId);
     }
 
     public async Task<TicketOperationResult<TicketDetailsDto>> TakeAsync(Guid projectId, Guid ticketId, Guid userId, TakeTicketRequest request)

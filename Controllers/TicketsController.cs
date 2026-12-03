@@ -101,6 +101,20 @@ public sealed class TicketsController : ControllerBase
         return ToResponse(result);
     }
 
+    [HttpPost("{ticketId:guid}/submit")]
+    [Consumes("application/json")]
+    public async Task<IActionResult> Submit(Guid projectId, Guid ticketId, [FromBody] SubmitTicketRequest request)
+    {
+        if (!TryGetUserId(out var userId))
+        {
+            return Unauthorized();
+        }
+
+        var result = await _ticketService.SubmitAsync(projectId, ticketId, userId, request);
+
+        return ToResponse(result);
+    }
+
     private bool TryGetUserId(out Guid userId)
     {
         return Guid.TryParse(

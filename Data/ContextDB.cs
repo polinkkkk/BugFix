@@ -126,6 +126,14 @@ public class ContextDB : IdentityDbContext<AppUser, IdentityRole<Guid>, Guid>
             entity.Property(ticket => ticket.Version)
                 .IsConcurrencyToken()
                 .HasDefaultValueSql("gen_random_uuid()");
+
+            entity.Property(ticket => ticket.Release)
+                .HasMaxLength(100);
+
+            entity.Property(ticket => ticket.CommitLinks)
+                .HasColumnType("text[]")
+                .HasDefaultValue(Array.Empty<string>())
+                .IsRequired();
         });
 
         builder.Entity<TicketHistoryEntry>(entity =>

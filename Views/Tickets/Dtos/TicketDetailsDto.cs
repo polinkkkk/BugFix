@@ -19,4 +19,6 @@ public sealed record TicketDetailsDto(
 {
     public Guid Version { get; init; }
     public IReadOnlyList<ProjectMemberDto> Assignments { get; init; } = Array.Empty<ProjectMemberDto>();
+    public string? Release { get; init; }
+    public IReadOnlyList<string> CommitLinks { get; init; } = Array.Empty<string>();
 }

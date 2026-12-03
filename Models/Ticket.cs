@@ -17,4 +17,6 @@ public sealed class Ticket
     public ICollection<TicketHistoryEntry> History { get; set; } = new List<TicketHistoryEntry>();
     public Guid Version { get; set; } = Guid.NewGuid();
     public ICollection<TicketAssignment> Assignments { get; set; } = new List<TicketAssignment>();
+    public string? Release { get; set; }
+    public string[] CommitLinks { get; set; } = Array.Empty<string>();
 }
