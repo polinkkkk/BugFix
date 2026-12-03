@@ -9,13 +9,7 @@
 </head>
 <body>
     <header class="site-header">
-        <svg
-            class="logo"
-            xmlns="http://www.w3.org/2000/svg"
-            width="136"
-            height="32"
-            viewBox="0 0 136 32"
-            fill="none">
+        <svg class="logo" xmlns="http://www.w3.org/2000/svg" width="136" height="32" viewBox="0 0 136 32" fill="none">
             <svg width="32" height="32" viewBox="0 0 27 27" fill="none" x="0" y="0">
                 <path d="M23 0H4C1.79 0 0 1.79 0 4V23C0 25.21 1.79 27 4 27H23C25.21 27 27 25.21 27 23V4C27 1.79 25.21 0 23 0Z" fill="#0F766E"/>
             </svg>
@@ -30,28 +24,10 @@
         </svg>
 
         <div class="header-actions">
-            <button
-                class="notification-button"
-                type="button"
-            >
-                <svg
-                    width="28"
-                    height="32"
-                    viewBox="0 0 28 32"
-                    fill="none"
-                >
-                    <path
-                        d="M5 13C5 7.5 8 4 14 4C20 4 23 7.5 23 13V20L26 24H2L5 20V13Z"
-                        stroke="currentColor"
-                        stroke-width="1.8"
-                        stroke-linejoin="round"
-                    />
-                    <path
-                        d="M10 28C11 29.5 12.2 30 14 30C15.8 30 17 29.5 18 28"
-                        stroke="currentColor"
-                        stroke-width="1.8"
-                        stroke-linecap="round"
-                    />
+            <button class="notification-button" type="button">
+                <svg width="28" height="32" viewBox="0 0 28 32" fill="none">
+                    <path d="M5 13C5 7.5 8 4 14 4C20 4 23 7.5 23 13V20L26 24H2L5 20V13Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                    <path d="M10 28C11 29.5 12.2 30 14 30C15.8 30 17 29.5 18 28" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
                 </svg>
 
                 <span class="notification-count">2</span>
@@ -72,7 +48,7 @@
 
         <a class="back-link" href="projects.html">← К проектам</a>
 
-        <div class="form-status loading-status" id="loading-status" role="status" hidden>
+        <div class="form-status loading-status" id="loading-status" hidden>
             <span class="status-icon">!</span>
 
             <div>
@@ -83,12 +59,8 @@
             </div>
         </div>
 
-        <div
-            class="form-status error-status"
-            id="error-status"
-            role="alert"
-            hidden>
-            <span class="status-icon" aria-hidden="true">!</span>
+        <div class="form-status error-status" id="error-status" hidden>
+            <span class="status-icon">!</span>
 
             <div>
                 <p class="status-title">Не удалось создать ПО</p>
@@ -121,40 +93,21 @@
                 </div>
 
                 <div class="form-field">
-                <label for="project-name">Название ПО *</label>
+                    <label for="repository-url">Ссылка на репозиторий *</label>
 
-                <input id="project-name" name="name" type="text" placeholder="BugFix Web" required>
+                    <input id="repository-url" name="repositoryUrl" type="url" placeholder="https://github.com/tomato/bee-simulator" required>
 
-                <p class="field-hint" id="project-name-hint">
-                Название должно быть уникальным.
-                </p>
+                    <p class="field-hint" id="repository-hint">
+                        Репозиторий с исходным кодом проекта.
+                    </p>
 
-                <p class="field-error" id="project-name-error" role="alert" hidden>
-                Укажите название ПО.
-                </p>
-                </div>
+                    <p class="field-error" id="repository-error" hidden>
+                        <span class="field-error-icon">!</span>
 
-                <div class="form-field">
-                <label for="repository-url">Ссылка на репозиторий *</label>
-
-                <input id="repository-url" name="repositoryUrl" type="url" placeholder="https://github.com/tomato/bee-simulator" required>
-
-                <p class="field-hint" id="repository-hint">
-                Репозиторий с исходным кодом проекта.
-                </p>
-
-                <p
-                class="field-error"
-                id="repository-error"
-                role="alert"
-                hidden
-                >
-                <span class="field-error-icon" aria-hidden="true">!</span>
-
-                <span data-error-text>
-                Введите корректную ссылку, например https://github.com/team/project.
-                </span>
-                </p>
+                        <span data-error-text>
+                            Введите корректную ссылку, например https://github.com/team/project.
+                        </span>
+                    </p>
                 </div>
 
                 <div class="team-info">

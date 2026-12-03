@@ -4,11 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <link
-        href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&display=swap"
-        rel="stylesheet"
-    >
-
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../css/add-teamates.css">
 
     <script src="../js/api.js" defer></script>
@@ -31,29 +27,10 @@
         </svg>
 
         <div class="header-actions">
-            <button
-                class="notification-button"
-                type="button"
-                title="Уведомления"
-            >
-                <svg
-                    width="28"
-                    height="32"
-                    viewBox="0 0 28 32"
-                    fill="none"
-                >
-                    <path
-                        d="M5 22h18l-3-4V11a6 6 0 0 0-12 0v7l-3 4Z"
-                        stroke="currentColor"
-                        stroke-width="1.7"
-                        stroke-linejoin="round"
-                    />
-                    <path
-                        d="M11 26a3.3 3.3 0 0 0 6 0"
-                        stroke="currentColor"
-                        stroke-width="1.7"
-                        stroke-linecap="round"
-                    />
+            <button class="notification-button" type="button" title="Уведомления">
+                <svg width="28" height="32" viewBox="0 0 28 32" fill="none">
+                    <path d="M5 22h18l-3-4V11a6 6 0 0 0-12 0v7l-3 4Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+                    <path d="M11 26a3.3 3.3 0 0 0 6 0" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
                 </svg>
 
                 <span class="notification-count">2</span>
@@ -86,7 +63,7 @@
                 Выберите пользователей и назначьте каждому роль.
             </p>
 
-            <p class="team-status" id="team-status" role="status" hidden></p>
+            <p class="team-status" id="team-status" hidden></p>
 
             <form class="add-member-form" id="add-member-form" novalidate>
                 <label for="user-search">Добавить участника</label>
@@ -101,7 +78,7 @@
                     </button>
                 </div>
 
-                <p class="team-status" id="search-status"hidden></p>
+                <p class="team-status" id="search-status" hidden></p>
 
                 <p class="field-error" id="member-error" hidden></p>
             </form>
@@ -130,12 +107,7 @@
                         </div>
 
                         <div class="select-wrapper">
-                            <select
-                                class="member-role"
-                                id="creator-role"
-                                title="Роль создателя проекта изменить нельзя"
-                                disabled
-                            >
+                            <select class="member-role" id="creator-role" title="Роль создателя проекта изменить нельзя" disabled>
                                 <option value="TeamLead">Тимлид</option>
                             </select>
                         </div>
@@ -154,11 +126,7 @@
                     Пропустить
                 </a>
 
-                <button
-                    class="create-button"
-                    id="save-team-button"
-                    type="button"
-                >
+                <button class="create-button" id="save-team-button" type="button">
                     Сохранить команду
                 </button>
             </div>
@@ -177,22 +145,13 @@
             </div>
 
             <div class="select-wrapper">
-                <select
-                    class="member-role"
-                    data-member-role
-                    title="Роль в проекте"
-                >
+                <select class="member-role" data-member-role title="Роль в проекте">
                     <option value="Developer">Разработчик</option>
                     <option value="Tester">Тестировщик</option>
                 </select>
             </div>
 
-            <button
-                class="remove-member-button"
-                type="button"
-                title="Удалить участника"
-                data-remove-member
-            >
+            <button class="remove-member-button" type="button" title="Удалить участника" data-remove-member>
                 ×
             </button>
         </div>
