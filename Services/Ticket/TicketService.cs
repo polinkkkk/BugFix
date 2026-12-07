@@ -835,4 +835,133 @@ public sealed class TicketService : ITicketService
 
         return await GetByIdAsync(projectId, ticketId, userId);
     }
+
+    public Task<TicketOperationResult<TicketDetailsDto>> CloseAsync(Guid projectId, Guid ticketId, Guid userId, CloseTicketRequest request)
+    {
+        return ReviewAsync(projectId, ticketId, userId, request.Version, TicketStatus.Closed);
+    }
+
+    public Task<TicketOperationResult<TicketDetailsDto>> ReturnAsync(Guid projectId, Guid ticketId, Guid userId, ReturnTicketRequest request)
+    {
+        return ReviewAsync(projectId, ticketId, userId, request.Version, TicketStatus.InProgress, request.Comment);
+    }
+
+    private async Task<TicketOperationResult<TicketDetailsDto>> ReviewAsync(
+        Guid projectId,
+        Guid ticketId,
+        Guid userId,
+        Guid? version,
+        TicketStatus newStatus,
+        string? comment = null
+    )
+    {
+        var access = await CheckReadAccessAsync(projectId, userId);
+
+        if (access.Status != TicketOperationStatus.Success)
+        {
+            return new(access.Status, Message: access.Message);
+        }
+
+        var isTester = await _db.ProjectMembers
+            .OfType<Tester>()
+            .AnyAsync(member =>
+                member.ProjectId == projectId &&
+                member.UserId == userId &&
+                !member.User.IsTeacher);
+
+        if (!isTester)
+        {
+            return new(
+                TicketOperationStatus.Forbidden,
+                Message: "Проверить исправление может только тестировщик этого ПО."
+            );
+        }
+
+        var ticket = await _db.Tickets
+            .SingleOrDefaultAsync(ticket =>
+                ticket.ProjectId == projectId &&
+                ticket.Id == ticketId
+            );
+
+        if (ticket is null)
+        {
+            return new(TicketOperationStatus.TicketNotFound);
+        }
+
+        if (version is null || version == Guid.Empty)
+        {
+            return new(
+                TicketOperationStatus.InvalidRequest,
+                Message: "Укажите версию тикета из актуальной карточки.",
+                Field: "version"
+            );
+        }
+
+        if (version.Value != ticket.Version)
+        {
+            return new(
+                TicketOperationStatus.Conflict,
+                Message: "Тикет уже изменён. Обновите карточку перед сохранением."
+            );
+        }
+
+        if (ticket.Status != TicketStatus.InReview)
+        {
+            return new(
+                TicketOperationStatus.Conflict,
+                Message: "Проверить исправление можно только у тикета со статусом «На проверке»."
+            );
+        }
+
+        var isClosing = newStatus == TicketStatus.Closed;
+        comment = comment?.Trim();
+
+        if (!isClosing && (string.IsNullOrWhiteSpace(comment) || comment.Length > 9000))
+        {
+            return new(
+                TicketOperationStatus.InvalidRequest,
+                Message: "Укажите причину возврата длиной от 1 до 9000 символов.",
+                Field: "comment"
+            );
+        }
+
+        ticket.Status = newStatus;
+        ticket.Version = Guid.NewGuid();
+
+        _db.TicketHistoryEntries.Add(new TicketHistoryEntry
+        {
+            TicketId = ticket.Id,
+            ActorUserId = userId,
+            Action = isClosing ? "Closed" : "ReturnedForRework",
+            Details = isClosing
+                ? "Статус: На проверке --> Закрыт."
+                : $"Статус: На проверке --> В работе.\nПричина возврата: {comment}",
+            CreatedAtUtc = DateTime.UtcNow
+        });
+
+        try
+        {
+            await _db.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return new(
+                TicketOperationStatus.Conflict,
+                Message: "Тикет изменён другим пользователем. Обновите карточку."
+            );
+        }
+        catch (DbUpdateException exception) when (
+            exception.InnerException is PostgresException
+            {
+                SqlState: PostgresErrorCodes.ForeignKeyViolation
+            })
+        {
+            return new(
+                TicketOperationStatus.Conflict,
+                Message: "ПО или состав команды изменились. Обновите данные."
+            );
+        }
+
+        return await GetByIdAsync(projectId, ticketId, userId);
+    }
 }

@@ -115,6 +115,34 @@ public sealed class TicketsController : ControllerBase
         return ToResponse(result);
     }
 
+    [HttpPost("{ticketId:guid}/close")]
+    [Consumes("application/json")]
+    public async Task<IActionResult> Close(Guid projectId, Guid ticketId, [FromBody] CloseTicketRequest request)
+    {
+        if (!TryGetUserId(out var userId))
+        {
+            return Unauthorized();
+        }
+
+        var result = await _ticketService.CloseAsync(projectId, ticketId, userId, request);
+
+        return ToResponse(result);
+    }
+
+    [HttpPost("{ticketId:guid}/return")]
+    [Consumes("application/json")]
+    public async Task<IActionResult> Return(Guid projectId, Guid ticketId, [FromBody] ReturnTicketRequest request)
+    {
+        if (!TryGetUserId(out var userId))
+        {
+            return Unauthorized();
+        }
+
+        var result = await _ticketService.ReturnAsync(projectId, ticketId, userId, request);
+
+        return ToResponse(result);
+    }
+
     private bool TryGetUserId(out Guid userId)
     {
         return Guid.TryParse(
