@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 
 namespace BugFix.Api.Views.Tickets;
 
@@ -22,4 +23,9 @@ public sealed class CreateTicketRequest
 
     [Required(ErrorMessage = "Укажите дедлайн.")]
     public DateOnly? Deadline { get; init; }
+
+    [JsonIgnore]
+    public List<IFormFile>? Attachments { get; init; }
+
+    public List<Guid>? AttachmentIds { get; init; }
 }

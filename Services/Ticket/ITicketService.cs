@@ -20,4 +20,10 @@ public interface ITicketService
     Task<TicketOperationResult<TicketDetailsDto>> CloseAsync(Guid projectId, Guid ticketId, Guid userId, CloseTicketRequest request);
 
     Task<TicketOperationResult<TicketDetailsDto>> ReturnAsync(Guid projectId, Guid ticketId, Guid userId, ReturnTicketRequest request);
+
+    Task<TicketOperationResult<TicketAttachmentDownloadDto>> GetAttachmentAsync(Guid projectId, Guid ticketId, Guid attachmentId, Guid userId);
+
+    Task<TicketOperationResult<TicketAttachmentDto>> UploadDraftAttachmentAsync(Guid projectId, Guid userId, UploadTicketAttachmentRequest request);
+
+    Task<TicketOperationResult<bool>> DeleteDraftAttachmentAsync(Guid projectId, Guid attachmentId, Guid userId);
 }

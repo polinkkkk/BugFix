@@ -14,6 +14,7 @@ public class ContextDB : IdentityDbContext<AppUser, IdentityRole<Guid>, Guid>
     public DbSet<Ticket> Tickets => Set<Ticket>();
     public DbSet<TicketHistoryEntry> TicketHistoryEntries => Set<TicketHistoryEntry>();
     public DbSet<TicketAssignment> TicketAssignments => Set<TicketAssignment>();
+    public DbSet<TicketAttachment> TicketAttachments => Set<TicketAttachment>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -168,6 +169,47 @@ public class ContextDB : IdentityDbContext<AppUser, IdentityRole<Guid>, Guid>
                 entry.TicketId,
                 entry.CreatedAtUtc
             });
+        });
+
+        builder.Entity<TicketAttachment>(entity =>
+        {
+            entity.ToTable("TicketAttachments", table =>
+            {
+                table.HasCheckConstraint(
+                    "CK_TicketAttachments_State",
+                    """
+                    ("HistoryEntryId" IS NULL AND "DraftOwnerId" IS NOT NULL AND "DraftExpiresAtUtc" IS NOT NULL)
+                    OR
+                    ("HistoryEntryId" IS NOT NULL AND "DraftOwnerId" IS NULL AND "DraftExpiresAtUtc" IS NULL)
+                    """
+                );
+            });
+
+            entity.HasKey(attachment => attachment.Id);
+
+            entity.Property(attachment => attachment.FileName)
+                .HasMaxLength(255)
+                .IsRequired();
+
+            entity.HasOne(attachment => attachment.DraftOwner)
+                .WithMany()
+                .HasForeignKey(attachment => attachment.DraftOwnerId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasIndex(attachment => attachment.DraftExpiresAtUtc);
+
+            entity.Property(attachment => attachment.ContentType)
+                .HasMaxLength(100)
+                .IsRequired();
+
+            entity.Property(attachment => attachment.Content)
+                .HasColumnType("bytea")
+                .IsRequired();
+
+            entity.HasOne(attachment => attachment.HistoryEntry)
+                .WithMany(entry => entry.Attachments)
+                .HasForeignKey(attachment => attachment.HistoryEntryId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
 
         builder.Entity<TicketAssignment>(entity =>

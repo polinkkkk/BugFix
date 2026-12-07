@@ -234,6 +234,52 @@ namespace BugFix.Api.Data.Migrations
                     b.ToTable("TicketAssignments", (string)null);
                 });
 
+            modelBuilder.Entity("BugFix.Api.Models.TicketAttachment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<byte[]>("Content")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTime?>("DraftExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("DraftOwnerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<Guid?>("HistoryEntryId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("SizeBytes")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DraftExpiresAtUtc");
+
+                    b.HasIndex("DraftOwnerId");
+
+                    b.HasIndex("HistoryEntryId");
+
+                    b.ToTable("TicketAttachments", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_TicketAttachments_State", "(\"HistoryEntryId\" IS NULL AND \"DraftOwnerId\" IS NOT NULL AND \"DraftExpiresAtUtc\" IS NOT NULL)\nOR\n(\"HistoryEntryId\" IS NOT NULL AND \"DraftOwnerId\" IS NULL AND \"DraftExpiresAtUtc\" IS NULL)");
+                        });
+                });
+
             modelBuilder.Entity("BugFix.Api.Models.TicketHistoryEntry", b =>
                 {
                     b.Property<Guid>("Id")
@@ -483,6 +529,23 @@ namespace BugFix.Api.Data.Migrations
                     b.Navigation("Ticket");
                 });
 
+            modelBuilder.Entity("BugFix.Api.Models.TicketAttachment", b =>
+                {
+                    b.HasOne("BugFix.Api.Models.Tester", "DraftOwner")
+                        .WithMany()
+                        .HasForeignKey("DraftOwnerId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("BugFix.Api.Models.TicketHistoryEntry", "HistoryEntry")
+                        .WithMany("Attachments")
+                        .HasForeignKey("HistoryEntryId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.Navigation("DraftOwner");
+
+                    b.Navigation("HistoryEntry");
+                });
+
             modelBuilder.Entity("BugFix.Api.Models.TicketHistoryEntry", b =>
                 {
                     b.HasOne("BugFix.Api.Models.AppUser", "ActorUser")
@@ -563,6 +626,11 @@ namespace BugFix.Api.Data.Migrations
                     b.Navigation("Assignments");
 
                     b.Navigation("History");
+                });
+
+            modelBuilder.Entity("BugFix.Api.Models.TicketHistoryEntry", b =>
+                {
+                    b.Navigation("Attachments");
                 });
 #pragma warning restore 612, 618
         }

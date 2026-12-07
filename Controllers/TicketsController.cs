@@ -129,6 +129,44 @@ public sealed class TicketsController : ControllerBase
         return ToResponse(result);
     }
 
+    [HttpPost("with-attachments")]
+    [Consumes("multipart/form-data")]
+    [RequestSizeLimit(16 * 1024 * 1024)]
+    public Task<IActionResult> CreateWithAttachments(Guid projectId, [FromForm] CreateTicketRequest request)
+    {
+        return Create(projectId, request);
+    }
+
+    [HttpPost("{ticketId:guid}/return-with-attachments")]
+    [Consumes("multipart/form-data")]
+    [RequestSizeLimit(16 * 1024 * 1024)]
+    public Task<IActionResult> ReturnWithAttachments(Guid projectId, Guid ticketId, [FromForm] ReturnTicketRequest request)
+    {
+        return Return(projectId, ticketId, request);
+    }
+
+    [HttpGet("{ticketId:guid}/attachments/{attachmentId:guid}")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> DownloadAttachment(Guid projectId, Guid ticketId, Guid attachmentId)
+    {
+        if (!TryGetUserId(out var userId))
+        {
+            return Unauthorized();
+        }
+
+        var result = await _ticketService.GetAttachmentAsync(projectId, ticketId, attachmentId, userId);
+
+        if (result.Status != TicketOperationStatus.Success)
+        {
+            return ToResponse(result);
+        }
+
+        var attachment = result.Value!;
+        Response.Headers["X-Content-Type-Options"] = "nosniff";
+
+        return File(attachment.Content, attachment.ContentType, attachment.FileName);
+    }
+
     [HttpPost("{ticketId:guid}/return")]
     [Consumes("application/json")]
     public async Task<IActionResult> Return(Guid projectId, Guid ticketId, [FromBody] ReturnTicketRequest request)
@@ -139,6 +177,38 @@ public sealed class TicketsController : ControllerBase
         }
 
         var result = await _ticketService.ReturnAsync(projectId, ticketId, userId, request);
+
+        return ToResponse(result);
+    }
+
+    [HttpPost("attachments")]
+    [Consumes("multipart/form-data")]
+    [RequestSizeLimit(21 * 1024 * 1024)]
+    public async Task<IActionResult> UploadDraftAttachment(Guid projectId, [FromForm] UploadTicketAttachmentRequest request)
+    {
+        if (!TryGetUserId(out var userId))
+        {
+            return Unauthorized();
+        }
+
+        var result = await _ticketService.UploadDraftAttachmentAsync(projectId, userId, request);
+        return ToResponse(result);
+    }
+
+    [HttpDelete("attachments/{attachmentId:guid}")]
+    public async Task<IActionResult> DeleteDraftAttachment(Guid projectId, Guid attachmentId)
+    {
+        if (!TryGetUserId(out var userId))
+        {
+            return Unauthorized();
+        }
+
+        var result = await _ticketService.DeleteDraftAttachmentAsync(projectId, attachmentId, userId);
+
+        if (result.Status == TicketOperationStatus.Success)
+        {
+            return NoContent();
+        }
 
         return ToResponse(result);
     }
@@ -190,6 +260,12 @@ public sealed class TicketsController : ControllerBase
                 return Problem(
                     statusCode: StatusCodes.Status409Conflict,
                     title: result.Message ?? "Конфликт при работе с тикетом."
+                );
+
+            case TicketOperationStatus.AttachmentNotFound:
+                return Problem(
+                    statusCode: StatusCodes.Status404NotFound,
+                    title: "Вложение не найдено."
                 );
 
             default:

@@ -8,7 +8,8 @@ public enum TicketOperationStatus
     Forbidden,
     InvalidRequest,
     Conflict,
-    TicketNotFound
+    TicketNotFound,
+    AttachmentNotFound
 }
 
 public sealed record TicketOperationResult<T>(

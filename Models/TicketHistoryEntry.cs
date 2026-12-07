@@ -10,4 +10,5 @@ public sealed class TicketHistoryEntry
     public string Action { get; set; } = string.Empty;
     public string Details { get; set; } = string.Empty;
     public DateTime CreatedAtUtc { get; set; }
+    public ICollection<TicketAttachment> Attachments { get; set; } = new List<TicketAttachment>();
 }

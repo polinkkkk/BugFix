@@ -5,16 +5,212 @@ using BugFix.Api.Views.Tickets;
 using BugFix.Api.Views.Tickets.Dtos;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using System.Text;
 
 namespace BugFix.Api.Services.Tickets;
 
 public sealed class TicketService : ITicketService
 {
+    private const int MaxAttachmentCount = 3;
+    private const int MaxAttachmentSize = 5 * 1024 * 1024;
+    private const int MaxDraftAttachmentSize = 20 * 1024 * 1024;
+    private static readonly byte[] PngSignature = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
+    private static readonly byte[] JpegSignature = [0xFF, 0xD8, 0xFF];
     private readonly ContextDB _db;
 
     public TicketService(ContextDB db)
     {
         _db = db;
+    }
+
+    private static async Task<TicketOperationResult<IReadOnlyList<TicketAttachment>>> ReadAttachmentsAsync(
+        IReadOnlyList<IFormFile>? files,
+        int maxAttachmentSize = MaxAttachmentSize
+    )
+    {
+        if (files is null || files.Count == 0)
+        {
+            return new(TicketOperationStatus.Success, Array.Empty<TicketAttachment>());
+        }
+
+        if (files.Count > MaxAttachmentCount)
+        {
+            return new(
+                TicketOperationStatus.InvalidRequest,
+                Message: "Можно прикрепить не более трёх файлов.",
+                Field: "attachments"
+            );
+        }
+
+        var attachments = new List<TicketAttachment>(files.Count);
+
+        for (var index = 0; index < files.Count; index++)
+        {
+            var file = files[index];
+            var field = $"attachments[{index}]";
+            var fileName = Path.GetFileName(file.FileName.Replace('\\', '/')).Trim();
+
+            if (fileName.Length is < 1 or > 255 || fileName.Any(char.IsControl))
+            {
+                return new(
+                    TicketOperationStatus.InvalidRequest,
+                    Message: "Укажите корректное имя файла длиной до 255 символов.",
+                    Field: field
+                );
+            }
+
+            if (file.Length <= 0 || file.Length > maxAttachmentSize)
+            {
+                return new(
+                    TicketOperationStatus.InvalidRequest,
+                    Message: $"Файл должен быть непустым и весить не более {maxAttachmentSize / (1024 * 1024)} МиБ.",
+                    Field: field
+                );
+            }
+
+            using var buffer = new MemoryStream((int)file.Length);
+            await file.CopyToAsync(buffer);
+            var content = buffer.ToArray();
+
+            var contentType = Path.GetExtension(fileName).ToLowerInvariant() switch
+            {
+                ".png" when content.AsSpan().StartsWith(PngSignature) => "image/png",
+                ".jpg" or ".jpeg" when content.AsSpan().StartsWith(JpegSignature) => "image/jpeg",
+                ".txt" or ".log" when IsUtf8Text(content) => "text/plain",
+                ".pdf" when content.AsSpan().StartsWith("%PDF-"u8) => "application/pdf",
+                ".webp" when content.Length >= 12
+                    && content.AsSpan().StartsWith("RIFF"u8)
+                    && content.AsSpan(8, 4).SequenceEqual("WEBP"u8) => "image/webp",
+                _ => null
+            };
+
+            if (contentType is null)
+            {
+                return new(
+                    TicketOperationStatus.InvalidRequest,
+                    Message: "Допустимы PNG, JPEG, а также TXT и LOG в кодировке UTF-8.",
+                    Field: field
+                );
+            }
+
+            attachments.Add(new TicketAttachment
+            {
+                FileName = fileName,
+                ContentType = contentType,
+                SizeBytes = content.Length,
+                Content = content
+            });
+        }
+
+        return new(TicketOperationStatus.Success, attachments);
+    }
+
+    public async Task<TicketOperationResult<TicketAttachmentDto>> UploadDraftAttachmentAsync(Guid projectId, Guid userId, UploadTicketAttachmentRequest request)
+    {
+        var ownerId = await GetDraftOwnerIdAsync(projectId, userId);
+
+        if (ownerId is null)
+        {
+            return new(
+                TicketOperationStatus.Forbidden,
+                Message: "Загружать вложения может только тестировщик этого ПО."
+            );
+        }
+
+        var result = await ReadAttachmentsAsync([request.File!], MaxDraftAttachmentSize);
+
+        if (result.Status != TicketOperationStatus.Success)
+        {
+            return new(result.Status, Message: result.Message, Field: "file");
+        }
+
+        var nowUtc = DateTime.UtcNow;
+        var attachment = result.Value!.Single();
+        attachment.DraftOwnerId = ownerId.Value;
+        attachment.DraftExpiresAtUtc = nowUtc.AddDays(1);
+
+        try
+        {
+            await _db.TicketAttachments
+                .Where(item => item.HistoryEntryId == null && item.DraftExpiresAtUtc <= nowUtc)
+                .ExecuteDeleteAsync();
+
+            _db.TicketAttachments.Add(attachment);
+            await _db.SaveChangesAsync();
+        }
+        catch (DbUpdateException exception) when (
+            exception.InnerException is PostgresException
+            {
+                SqlState: PostgresErrorCodes.ForeignKeyViolation
+            })
+        {
+            return new(
+                TicketOperationStatus.Conflict,
+                Message: "ПО или состав команды изменились. Обновите страницу."
+            );
+        }
+
+        return new(
+            TicketOperationStatus.Success,
+            new TicketAttachmentDto(
+                attachment.Id,
+                attachment.FileName,
+                attachment.ContentType,
+                attachment.SizeBytes)
+        );
+    }
+
+    public async Task<TicketOperationResult<bool>> DeleteDraftAttachmentAsync(Guid projectId, Guid attachmentId, Guid userId)
+    {
+        var ownerId = await GetDraftOwnerIdAsync(projectId, userId);
+
+        if (ownerId is null)
+        {
+            return new(
+                TicketOperationStatus.Forbidden,
+                Message: "Удалять временные вложения может только тестировщик этого ПО."
+            );
+        }
+
+        await _db.TicketAttachments
+            .Where(attachment =>
+                attachment.Id == attachmentId &&
+                attachment.DraftOwnerId == ownerId.Value &&
+                attachment.HistoryEntryId == null)
+            .ExecuteDeleteAsync();
+
+        return new(TicketOperationStatus.Success, true);
+    }
+
+    private Task<Guid?> GetDraftOwnerIdAsync(Guid projectId, Guid userId)
+    {
+        return _db.ProjectMembers
+            .OfType<Tester>()
+            .Where(member =>
+                member.ProjectId == projectId &&
+                member.UserId == userId &&
+                !member.User.IsTeacher)
+            .Select(member => (Guid?)member.Id)
+            .SingleOrDefaultAsync();
+    }
+
+    private static bool IsUtf8Text(byte[] content)
+    {
+        if (content.Contains((byte)0))
+        {
+            return false;
+        }
+
+        try
+        {
+            var encoding = new UTF8Encoding(false, true);
+            encoding.GetCharCount(content);
+            return true;
+        }
+        catch (DecoderFallbackException)
+        {
+            return false;
+        }
     }
 
     public async Task<TicketOperationResult<TicketDto>> CreateAsync(Guid projectId, Guid userId, CreateTicketRequest request)
@@ -75,6 +271,24 @@ public sealed class TicketService : ITicketService
             );
         }
 
+        var attachmentIds = request.AttachmentIds ?? new List<Guid>();
+
+        if (attachmentIds.Contains(Guid.Empty) || attachmentIds.Distinct().Count() != attachmentIds.Count)
+        {
+            return new(
+                TicketOperationStatus.InvalidRequest,
+                Message: "Передайте непустые уникальные идентификаторы вложений.",
+                Field: "attachmentIds"
+            );
+        }
+
+        var attachments = await ReadAttachmentsAsync(request.Attachments);
+
+        if (attachments.Status != TicketOperationStatus.Success)
+        {
+            return new(attachments.Status, Message: attachments.Message, Field: attachments.Field);
+        }
+
         var ticket = new Ticket
         {
             ProjectId = projectId,
@@ -88,20 +302,50 @@ public sealed class TicketService : ITicketService
             CreatedAtUtc = nowUtc
         };
 
-        ticket.History.Add(new TicketHistoryEntry
+        var historyEntry = new TicketHistoryEntry
         {
             TicketId = ticket.Id,
             ActorUserId = user.Id,
             Action = "Created",
             Details = "Тикет создан.",
-            CreatedAtUtc = nowUtc
-        });
+            CreatedAtUtc = nowUtc,
+            Attachments = attachments.Value!.ToList()
+        };
 
+        ticket.History.Add(historyEntry);
         _db.Tickets.Add(ticket);
 
         try
         {
+            await using var transaction = attachmentIds.Count == 0
+                ? null
+                : await _db.Database.BeginTransactionAsync();
+
             await _db.SaveChangesAsync();
+
+            if (transaction is not null)
+            {
+                var attachedCount = await _db.TicketAttachments
+                    .Where(attachment =>
+                        attachmentIds.Contains(attachment.Id) &&
+                        attachment.DraftOwnerId == author.Id &&
+                        attachment.HistoryEntryId == null &&
+                        attachment.DraftExpiresAtUtc > nowUtc)
+                    .ExecuteUpdateAsync(setters => setters
+                        .SetProperty(attachment => attachment.HistoryEntryId, (Guid?)historyEntry.Id)
+                        .SetProperty(attachment => attachment.DraftOwnerId, (Guid?)null)
+                        .SetProperty(attachment => attachment.DraftExpiresAtUtc, (DateTime?)null));
+
+                if (attachedCount != attachmentIds.Count)
+                {
+                    return new(
+                        TicketOperationStatus.Conflict,
+                        Message: "Одно или несколько вложений недоступны. Удалите их из формы и загрузите заново."
+                    );
+                }
+
+                await transaction.CommitAsync();
+            }
         }
         catch (DbUpdateException exception) when (
             exception.InnerException is PostgresException
@@ -277,8 +521,20 @@ public sealed class TicketService : ITicketService
                         entry.ActorUser.UserName!,
                         entry.Action,
                         entry.Details,
-                        entry.CreatedAtUtc))
-                    .ToList())
+                        entry.CreatedAtUtc)
+                    {
+                        Attachments = entry.Attachments
+                            .OrderBy(attachment => attachment.FileName)
+                            .ThenBy(attachment => attachment.Id)
+                            .Select(attachment => new TicketAttachmentDto(
+                                attachment.Id,
+                                attachment.FileName,
+                                attachment.ContentType,
+                                attachment.SizeBytes))
+                            .ToList()
+                    })
+                    .ToList()
+            )
             {
                 Version = ticket.Version,
                 Release = ticket.Release,
@@ -302,6 +558,37 @@ public sealed class TicketService : ITicketService
         }
 
         return new(TicketOperationStatus.Success, ticket);
+    }
+
+    public async Task<TicketOperationResult<TicketAttachmentDownloadDto>> GetAttachmentAsync(Guid projectId, Guid ticketId, Guid attachmentId, Guid userId)
+    {
+        var access = await CheckReadAccessAsync(projectId, userId);
+
+        if (access.Status != TicketOperationStatus.Success)
+        {
+            return new(access.Status, Message: access.Message);
+        }
+
+        var attachment = await _db.TicketAttachments
+            .AsNoTracking()
+            .Where(attachment =>
+                attachment.Id == attachmentId &&
+                attachment.HistoryEntry != null &&
+                attachment.HistoryEntry.TicketId == ticketId &&
+                attachment.HistoryEntry.Ticket.ProjectId == projectId &&
+                attachment.HistoryEntry.Ticket.Project.Members.Any(member => member.UserId == userId))
+            .Select(attachment => new TicketAttachmentDownloadDto(
+                attachment.FileName,
+                attachment.ContentType,
+                attachment.Content))
+            .SingleOrDefaultAsync();
+
+        if (attachment is null)
+        {
+            return new(TicketOperationStatus.AttachmentNotFound);
+        }
+
+        return new(TicketOperationStatus.Success, attachment);
     }
 
     public async Task<TicketOperationResult<TicketDetailsDto>> SubmitAsync(Guid projectId, Guid ticketId, Guid userId, SubmitTicketRequest request)
@@ -850,7 +1137,15 @@ public sealed class TicketService : ITicketService
 
     public Task<TicketOperationResult<TicketDetailsDto>> ReturnAsync(Guid projectId, Guid ticketId, Guid userId, ReturnTicketRequest request)
     {
-        return ReviewAsync(projectId, ticketId, userId, request.Version, TicketStatus.InProgress, request.Comment);
+        return ReviewAsync(
+            projectId,
+            ticketId,
+            userId,
+            request.Version,
+            TicketStatus.InProgress,
+            request.Comment,
+            request.Attachments
+        );
     }
 
     private async Task<TicketOperationResult<TicketDetailsDto>> ReviewAsync(
@@ -859,7 +1154,8 @@ public sealed class TicketService : ITicketService
         Guid userId,
         Guid? version,
         TicketStatus newStatus,
-        string? comment = null
+        string? comment = null,
+        IReadOnlyList<IFormFile>? files = null
     )
     {
         var access = await CheckReadAccessAsync(projectId, userId);
@@ -932,6 +1228,13 @@ public sealed class TicketService : ITicketService
             );
         }
 
+        var attachments = await ReadAttachmentsAsync(files);
+
+        if (attachments.Status != TicketOperationStatus.Success)
+        {
+            return new(attachments.Status, Message: attachments.Message, Field: attachments.Field);
+        }
+
         ticket.Status = newStatus;
         ticket.Version = Guid.NewGuid();
 
@@ -943,7 +1246,8 @@ public sealed class TicketService : ITicketService
             Details = isClosing
                 ? "Статус: На проверке --> Закрыт."
                 : $"Статус: На проверке --> В работе.\nПричина возврата: {comment}",
-            CreatedAtUtc = DateTime.UtcNow
+            CreatedAtUtc = DateTime.UtcNow,
+            Attachments = attachments.Value!.ToList()
         });
 
         try

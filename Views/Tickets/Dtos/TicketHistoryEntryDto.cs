@@ -7,4 +7,7 @@ public sealed record TicketHistoryEntryDto(
     string Action,
     string Details,
     DateTime CreatedAtUtc
-);
+)
+{
+    public IReadOnlyList<TicketAttachmentDto> Attachments { get; init; } = Array.Empty<TicketAttachmentDto>();
+}
