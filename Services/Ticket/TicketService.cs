@@ -434,7 +434,7 @@ public sealed class TicketService : ITicketService
         ticket.Status = TicketStatus.InReview;
         ticket.Version = Guid.NewGuid();
 
-        ticket.History.Add(new TicketHistoryEntry
+        _db.TicketHistoryEntries.Add(new TicketHistoryEntry
         {
             TicketId = ticket.Id,
             ActorUserId = userId,
@@ -545,7 +545,7 @@ public sealed class TicketService : ITicketService
         ticket.Status = TicketStatus.InProgress;
         ticket.Version = Guid.NewGuid();
 
-        ticket.History.Add(new TicketHistoryEntry
+        _db.TicketHistoryEntries.Add(new TicketHistoryEntry
         {
             TicketId = ticket.Id,
             ActorUserId = userId,
@@ -675,7 +675,7 @@ public sealed class TicketService : ITicketService
             )
         );
 
-        if (deadline != ticket.Deadline && deadline < today)
+        if (deadline < today)
         {
             return new(
                 TicketOperationStatus.InvalidRequest,
@@ -691,11 +691,11 @@ public sealed class TicketService : ITicketService
         {
             var ids = request.DeveloperIds;
 
-            if (ids.Count is < 1 or > 50 || ids.Contains(Guid.Empty) || ids.Distinct().Count() != ids.Count)
+            if (ids.Count > 50 || ids.Contains(Guid.Empty) || ids.Distinct().Count() != ids.Count)
             {
                 return new(
                     TicketOperationStatus.InvalidRequest,
-                    Message: "Укажите от 1 до 50 разных разработчиков.",
+                    Message: "Можно назначить до 50 разных разработчиков.",
                     Field: "developerIds"
                 );
             }
@@ -760,7 +760,9 @@ public sealed class TicketService : ITicketService
                 ? "не назначены"
                 : string.Join(", ", oldDeveloperNames);
 
-            var newText = string.Join(", ", requestedDeveloperNames);
+            var newText = requestedDeveloperNames.Count == 0
+                ? "не назначены"
+                : string.Join(", ", requestedDeveloperNames);
 
             changes.Add($"Ответственные: {oldText} --> {newText}.");
 
@@ -787,9 +789,14 @@ public sealed class TicketService : ITicketService
             return await GetByIdAsync(projectId, ticketId, userId);
         }
 
+        if (!string.IsNullOrWhiteSpace(request.ChangeReason))
+        {
+            changes.Add($"Основание изменения: {request.ChangeReason.Trim()}");
+        }
+
         ticket.Version = Guid.NewGuid();
 
-        ticket.History.Add(new TicketHistoryEntry
+        _db.TicketHistoryEntries.Add(new TicketHistoryEntry
         {
             TicketId = ticket.Id,
             ActorUserId = userId,
