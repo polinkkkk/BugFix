@@ -55,7 +55,8 @@ public sealed class AuthService : IAuthService
         {
             UserName = request.UserName.Trim(),
             Email = request.Email.Trim(),
-            TimeZoneId = timeZoneId
+            TimeZoneId = timeZoneId,
+            IsTeacher = request.IsTeacher
         };
 
         IdentityResult result;

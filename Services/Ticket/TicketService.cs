@@ -1044,6 +1044,15 @@ public sealed class TicketService : ITicketService
         {
             var ids = request.DeveloperIds;
 
+            if (ids.Count == 0 && (ticket.Status is TicketStatus.InProgress or TicketStatus.InReview))
+            {
+                return new(
+                    TicketOperationStatus.InvalidRequest,
+                    Message: "Оставьте хотя бы одного ответственного за тикет.",
+                    Field: "developerIds"
+                );
+            }
+
             if (ids.Count > 50 || ids.Contains(Guid.Empty) || ids.Distinct().Count() != ids.Count)
             {
                 return new(

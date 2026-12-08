@@ -5,6 +5,7 @@ const emailInput = document.getElementById("email");
 const passwordInput = document.getElementById("password");
 const confirmPasswordInput = document.getElementById("confirm-password");
 const agreementInput = document.getElementById("agreement");
+const teacherInput = document.getElementById("is-teacher");
 
 const formMessage = document.getElementById("form-message");
 const formMessageText = document.getElementById("form-message-text");
@@ -141,7 +142,8 @@ form.addEventListener("submit", async (event) => {
             userName: name,
             email: email,
             password: password,
-            timeZoneId: Intl.DateTimeFormat().resolvedOptions().timeZone
+            timeZoneId: Intl.DateTimeFormat().resolvedOptions().timeZone,
+            isTeacher: teacherInput.checked
         });
 
         location.assign("login.html");

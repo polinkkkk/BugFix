@@ -20,4 +20,6 @@ public sealed class RegisterRequest
     [Required]
     [StringLength(100)]
     public string TimeZoneId { get; init; } = string.Empty;
+
+    public bool IsTeacher { get; init; }
 }

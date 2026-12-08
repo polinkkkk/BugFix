@@ -355,7 +355,7 @@ public sealed class ProjectMemberService : IProjectMemberService
                 }
 
                 ticket.Version = Guid.NewGuid();
-                ticket.History.Add(new TicketHistoryEntry
+                _db.TicketHistoryEntries.Add(new TicketHistoryEntry
                 {
                     TicketId = ticket.Id,
                     ActorUserId = actorId,
