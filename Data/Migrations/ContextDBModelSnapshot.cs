@@ -95,6 +95,48 @@ namespace BugFix.Api.Data.Migrations
                     b.ToTable("AspNetUsers", (string)null);
                 });
 
+            modelBuilder.Entity("BugFix.Api.Models.Notification", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("ReadAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("RecipientUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("TicketHistoryEntryId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProjectId");
+
+                    b.HasIndex("TicketHistoryEntryId");
+
+                    b.HasIndex("RecipientUserId", "CreatedAtUtc", "Id");
+
+                    b.ToTable("Notifications", (string)null);
+                });
+
             modelBuilder.Entity("BugFix.Api.Models.Project", b =>
                 {
                     b.Property<Guid>("Id")
@@ -470,6 +512,30 @@ namespace BugFix.Api.Data.Migrations
                     b.HasBaseType("BugFix.Api.Models.ProjectMember");
 
                     b.HasDiscriminator().HasValue("Tester");
+                });
+
+            modelBuilder.Entity("BugFix.Api.Models.Notification", b =>
+                {
+                    b.HasOne("BugFix.Api.Models.Project", "Project")
+                        .WithMany()
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("BugFix.Api.Models.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("RecipientUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("BugFix.Api.Models.TicketHistoryEntry", "TicketHistoryEntry")
+                        .WithMany()
+                        .HasForeignKey("TicketHistoryEntryId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.Navigation("Project");
+
+                    b.Navigation("TicketHistoryEntry");
                 });
 
             modelBuilder.Entity("BugFix.Api.Models.ProjectMember", b =>

@@ -47,14 +47,14 @@ public sealed class TicketsController : ControllerBase
 
     [HttpGet]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-    public async Task<IActionResult> GetAll(Guid projectId)
+    public async Task<IActionResult> GetAll(Guid projectId, [FromQuery] TicketFilterRequest filter)
     {
         if (!TryGetUserId(out var userId))
         {
             return Unauthorized();
         }
 
-        var result = await _ticketService.GetAllAsync(projectId, userId);
+        var result = await _ticketService.GetAllAsync(projectId, userId, filter);
 
         return ToResponse(result);
     }

@@ -15,10 +15,46 @@ public class ContextDB : IdentityDbContext<AppUser, IdentityRole<Guid>, Guid>
     public DbSet<TicketHistoryEntry> TicketHistoryEntries => Set<TicketHistoryEntry>();
     public DbSet<TicketAssignment> TicketAssignments => Set<TicketAssignment>();
     public DbSet<TicketAttachment> TicketAttachments => Set<TicketAttachment>();
+    public DbSet<Notification> Notifications => Set<Notification>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+
+        builder.Entity<Notification>(entity =>
+        {
+            entity.ToTable("Notifications");
+
+            entity.Property(notification => notification.Type)
+                .HasMaxLength(64)
+                .IsRequired();
+
+            entity.Property(notification => notification.Message)
+                .HasMaxLength(500)
+                .IsRequired();
+
+            entity.HasIndex(notification => new
+            {
+                notification.RecipientUserId,
+                notification.CreatedAtUtc,
+                notification.Id
+            });
+
+            entity.HasOne<AppUser>()
+                .WithMany()
+                .HasForeignKey(notification => notification.RecipientUserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(notification => notification.Project)
+                .WithMany()
+                .HasForeignKey(notification => notification.ProjectId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(notification => notification.TicketHistoryEntry)
+                .WithMany()
+                .HasForeignKey(notification => notification.TicketHistoryEntryId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
 
         builder.Entity<AppUser>()
             .HasIndex(user => user.NormalizedEmail)

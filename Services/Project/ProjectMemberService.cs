@@ -185,6 +185,15 @@ public sealed class ProjectMemberService : IProjectMemberService
 
         _db.ProjectMembers.AddRange(members);
 
+        _db.Notifications.AddRange(members.Select(member => new Notification
+        {
+            RecipientUserId = member.UserId,
+            ProjectId = projectId,
+            Type = "AddedToProject",
+            Message = "Вас добавили в проект.",
+            CreatedAtUtc = DateTime.UtcNow
+        }));
+
         try
         {
             await _db.SaveChangesAsync();

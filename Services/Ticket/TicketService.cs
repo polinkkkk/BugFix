@@ -415,29 +415,64 @@ public sealed class TicketService : ITicketService
         return new(TicketOperationStatus.Success, timeZone);
     }
 
-    public async Task<TicketOperationResult<IReadOnlyList<TicketListItemDto>>> GetAllAsync(Guid projectId, Guid userId)
+    public async Task<TicketOperationResult<IReadOnlyList<TicketListItemDto>>> GetAllAsync(Guid projectId, Guid userId, TicketFilterRequest filter)
     {
         var access = await CheckReadAccessAsync(projectId, userId);
 
         if (access.Status != TicketOperationStatus.Success)
         {
+            return new(access.Status, Message: access.Message);
+        }
+
+        if (filter.AssigneeId == Guid.Empty)
+        {
             return new(
-                access.Status,
-                Message: access.Message
+                TicketOperationStatus.InvalidRequest,
+                Message: "Укажите корректный идентификатор ответственного.",
+                Field: "assigneeId"
             );
         }
 
-        var localNow = TimeZoneInfo.ConvertTimeFromUtc(
-            DateTime.UtcNow,
-            access.Value!);
-
+        var localNow = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, access.Value!);
         var today = DateOnly.FromDateTime(localNow);
 
-        var tickets = await _db.Tickets
+        var query = _db.Tickets
             .AsNoTracking()
             .Where(ticket =>
                 ticket.ProjectId == projectId &&
-                ticket.Project.Members.Any(member => member.UserId == userId))
+                ticket.Project.Members.Any(member => member.UserId == userId));
+
+        if (filter.Status is TicketStatus status)
+        {
+            query = query.Where(ticket => ticket.Status == status);
+        }
+
+        if (filter.Priority is int priority)
+        {
+            query = query.Where(ticket => ticket.Priority == priority);
+        }
+
+        if (filter.AssigneeId is Guid assigneeId)
+        {
+            query = query.Where(ticket =>
+                ticket.Assignments.Any(assignment => assignment.DeveloperId == assigneeId));
+        }
+
+        var name = filter.Name?.Trim();
+
+        if (!string.IsNullOrEmpty(name))
+        {
+            var escapedName = name
+                .Replace("!", "!!")
+                .Replace("%", "!%")
+                .Replace("_", "!_");
+
+            var pattern = $"%{escapedName}%";
+
+            query = query.Where(ticket => EF.Functions.ILike(ticket.Name, pattern, "!"));
+        }
+
+        var tickets = await query
             .OrderByDescending(ticket => ticket.CreatedAtUtc)
             .ThenByDescending(ticket => ticket.Id)
             .Select(ticket => new TicketListItemDto(
@@ -591,6 +626,26 @@ public sealed class TicketService : ITicketService
         return new(TicketOperationStatus.Success, attachment);
     }
 
+    private void AddTicketNotifications(
+        Guid projectId,
+        TicketHistoryEntry historyEntry,
+        IEnumerable<Guid> recipientUserIds,
+        string message
+    )
+    {
+        _db.Notifications.AddRange(recipientUserIds
+            .Distinct()
+            .Select(recipientUserId => new Notification
+            {
+                RecipientUserId = recipientUserId,
+                ProjectId = projectId,
+                TicketHistoryEntryId = historyEntry.Id,
+                Type = historyEntry.Action,
+                Message = message,
+                CreatedAtUtc = historyEntry.CreatedAtUtc
+            }));
+    }
+
     public async Task<TicketOperationResult<TicketDetailsDto>> SubmitAsync(Guid projectId, Guid ticketId, Guid userId, SubmitTicketRequest request)
     {
         var access = await CheckReadAccessAsync(projectId, userId);
@@ -620,6 +675,7 @@ public sealed class TicketService : ITicketService
 
         var ticket = await _db.Tickets
             .Include(ticket => ticket.Assignments)
+            .Include(ticket => ticket.Author)
             .SingleOrDefaultAsync(ticket =>
                 ticket.ProjectId == projectId &&
                 ticket.Id == ticketId);
@@ -721,15 +777,24 @@ public sealed class TicketService : ITicketService
         ticket.Status = TicketStatus.InReview;
         ticket.Version = Guid.NewGuid();
 
-        _db.TicketHistoryEntries.Add(new TicketHistoryEntry
+        var historyEntry = new TicketHistoryEntry
         {
             TicketId = ticket.Id,
             ActorUserId = userId,
             Action = "SubmittedForReview",
             Details = $"Статус: В работе --> На проверке.\nРелиз: {release}.\nСсылки на коммиты/MR:\n{string.Join("\n", links)}",
             CreatedAtUtc = DateTime.UtcNow
-        });
+        };
 
+        _db.TicketHistoryEntries.Add(historyEntry);
+
+        AddTicketNotifications(
+            projectId,
+            historyEntry,
+            [ticket.Author.UserId],
+            $"Тикет «{ticket.Name}» отправлен на проверку."
+        );
+        
         try
         {
             await _db.SaveChangesAsync();
@@ -972,6 +1037,7 @@ public sealed class TicketService : ITicketService
         }
 
         HashSet<Guid>? requestedDeveloperIds = null;
+        Guid[]? requestedDeveloperUserIds = null;
         var requestedDeveloperNames = new List<string>();
 
         if (request.DeveloperIds is not null)
@@ -994,6 +1060,7 @@ public sealed class TicketService : ITicketService
                 .Select(member => new
                 {
                     member.Id,
+                    member.UserId,
                     UserName = member.User.UserName!
                 })
                 .ToListAsync();
@@ -1008,6 +1075,10 @@ public sealed class TicketService : ITicketService
             }
 
             requestedDeveloperIds = ids.ToHashSet();
+
+            requestedDeveloperUserIds = developers
+                .Select(developer => developer.UserId)
+                .ToArray();
 
             requestedDeveloperNames = developers
                 .Select(developer => developer.UserName)
@@ -1083,14 +1154,26 @@ public sealed class TicketService : ITicketService
 
         ticket.Version = Guid.NewGuid();
 
-        _db.TicketHistoryEntries.Add(new TicketHistoryEntry
+        var historyEntry = new TicketHistoryEntry
         {
             TicketId = ticket.Id,
             ActorUserId = userId,
             Action = "Updated",
             Details = string.Join("\n", changes),
             CreatedAtUtc = nowUtc
-        });
+        };
+
+        _db.TicketHistoryEntries.Add(historyEntry);
+
+        var recipientUserIds = requestedDeveloperUserIds
+            ?? ticket.Assignments.Select(assignment => assignment.Developer.UserId).ToArray();
+
+        AddTicketNotifications(
+            projectId,
+            historyEntry,
+            recipientUserIds,
+            $"Тимлид обновил тикет «{ticket.Name}»."
+        );
 
         try
         {
@@ -1181,6 +1264,8 @@ public sealed class TicketService : ITicketService
         }
 
         var ticket = await _db.Tickets
+            .Include(ticket => ticket.Assignments)
+                .ThenInclude(assignment => assignment.Developer)
             .SingleOrDefaultAsync(ticket =>
                 ticket.ProjectId == projectId &&
                 ticket.Id == ticketId
@@ -1238,7 +1323,7 @@ public sealed class TicketService : ITicketService
         ticket.Status = newStatus;
         ticket.Version = Guid.NewGuid();
 
-        _db.TicketHistoryEntries.Add(new TicketHistoryEntry
+        var historyEntry = new TicketHistoryEntry
         {
             TicketId = ticket.Id,
             ActorUserId = userId,
@@ -1248,7 +1333,19 @@ public sealed class TicketService : ITicketService
                 : $"Статус: На проверке --> В работе.\nПричина возврата: {comment}",
             CreatedAtUtc = DateTime.UtcNow,
             Attachments = attachments.Value!.ToList()
-        });
+        };
+
+        _db.TicketHistoryEntries.Add(historyEntry);
+
+        if (!isClosing)
+        {
+            AddTicketNotifications(
+                projectId,
+                historyEntry,
+                ticket.Assignments.Select(assignment => assignment.Developer.UserId),
+                $"Тикет «{ticket.Name}» возвращён на доработку."
+            );
+        }
 
         try
         {

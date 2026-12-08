@@ -1,6 +1,7 @@
 using BugFix.Api.Data;
 using BugFix.Api.Models;
 using BugFix.Api.Services.Auth;
+using BugFix.Api.Services.Notifications;
 using BugFix.Api.Services.Projects;
 using BugFix.Api.Services.Tickets;
 using BugFix.Api.Services.PasswordReset;
@@ -18,6 +19,7 @@ builder.Services.AddScoped<IProjectMemberService, ProjectMemberService>();
 
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<ITicketService, TicketService>();
+builder.Services.AddScoped<INotificationService, NotificationService>();
 
 builder.Services.Configure<PasswordResetOptions>(builder.Configuration.GetSection("PasswordReset"));
 builder.Services.AddScoped<IPasswordResetEmailSender, SmtpPasswordResetEmailSender>();
