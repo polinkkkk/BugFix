@@ -1,14 +1,35 @@
 services:
+  app:
+    container_name: app
+    build:
+      context: .
+    ports:
+      - "8080:8080"
+    environment:
+      ConnectionStrings__BugFix: "Host=db;Port=5432;Database=${POSTGRES_DB:?};Username=${POSTGRES_USER:?};Password=${POSTGRES_PASSWORD:?}"
+      PasswordReset__SmtpHost: mailpit
+      PasswordReset__SmtpPort: "1025"
+      PasswordReset__ResetPageUrl: "${BUGFIX_PUBLIC_URL:-http://localhost:8080}/html/new-password.html"
+    depends_on:
+      db:
+        condition: service_healthy
+
   db:
     image: postgres:18
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB не указан в .env}
-      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER не указан в .env}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD не указан в .env}
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     ports:
-      - "127.0.0.1:${POSTGRES_PORT}:5432"
+      - "${POSTGRES_PORT:-5432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 3s
+      retries: 8
+
   mailpit:
     image: axllent/mailpit
     ports:

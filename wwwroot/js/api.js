@@ -1,4 +1,4 @@
-const apiUrl = location.port === "5500" ? "http://127.0.0.1:5080" : "";
+const apiUrl = "";
 
 function postJson(url, body) {
     return postRequest(url, JSON.stringify(body), { "Content-Type": "application/json" });
