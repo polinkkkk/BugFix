@@ -69,9 +69,7 @@ function renderProject(user) {
     projectName.textContent = project.name;
     description.textContent = `Вы — ${roles[project.myRole] || project.myRole} · ${project.members.length} ${pluralize(project.members.length, ["участник", "участника", "участников"])}`;
 
-    const avatar = document.getElementById("avatar");
-    avatar.textContent = user.userName.trim().split(/\s+/).slice(0, 2).map(part => Array.from(part)[0]).join("").toUpperCase();
-    avatar.title = user.userName;
+    projectHeader.setProjectRole(project.myRole);
 
     canManage = project.myRole === "TeamLead" && !user.isTeacher;
     const canCreate = project.myRole === "Tester" && !user.isTeacher;
@@ -201,7 +199,7 @@ async function loadProject() {
 
     try {
         const [user, details] = await Promise.all([
-            getJson("/api/auth/me"),
+            projectHeader.getUser(),
             getProject(projectId)
         ]);
 

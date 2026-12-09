@@ -4,7 +4,9 @@
     <meta charset="UTF-8">
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../css/create-project.css">
+    <link rel="stylesheet" href="../css/project-header.css">
     <script src="../js/api.js" defer></script>
+    <script src="../js/project-header.js" defer></script>
     <script src="../js/create-project.js" defer></script>
 </head>
 <body>
@@ -23,20 +25,7 @@
             </svg>
         </svg>
 
-        <div class="header-actions">
-            <button class="notification-button" type="button">
-                <svg width="28" height="32" viewBox="0 0 28 32" fill="none">
-                    <path d="M5 13C5 7.5 8 4 14 4C20 4 23 7.5 23 13V20L26 24H2L5 20V13Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
-                    <path d="M10 28C11 29.5 12.2 30 14 30C15.8 30 17 29.5 18 28" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-                </svg>
-
-                <span class="notification-count">2</span>
-            </button>
-
-            <button class="profile-button" type="button" title="Профиль">
-                ПД
-            </button>
-        </div>
+        <div class="header-actions" id="account-actions"></div>
     </header>
 
     <main class="page">

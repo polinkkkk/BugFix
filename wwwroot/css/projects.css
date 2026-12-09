@@ -52,61 +52,6 @@ a {
     font-weight: 700;
 }
 
-.avatar {
-    display: grid;
-    place-items: center;
-    width: 40px;
-    height: 40px;
-    border: 1px solid #D8E3E1;
-    border-radius: 50%;
-    background: #E5F3F0;
-    font-size: 14px;
-    font-weight: 500;
-}
-
-.header-actions {
-    display: flex;
-    align-items: center;
-    gap: 28px;
-}
-
-.notifications {
-    position: relative;
-    display: grid;
-    place-items: center;
-    flex-shrink: 0;
-    width: 40px;
-    height: 40px;
-    padding: 0;
-    border: 0;
-    border-radius: 8px;
-    background: transparent;
-    color: #607F7D;
-    cursor: pointer;
-}
-
-.notifications:hover {
-    background: #F5F8F7;
-}
-
-.notifications-count {
-    position: absolute;
-    top: 0;
-    right: 0;
-    display: grid;
-    place-items: center;
-    min-width: 16px;
-    height: 16px;
-    padding: 0 4px;
-    border-radius: 8px;
-    background: #0F766E;
-    color: #FFFFFF;
-    font-weight: 700;
-    font-size: 10px;
-    line-height: 1;
-    font-family: 'Roboto', sans-serif;
-}
-
 .page {
     max-width: 1440px;
     margin: 0 auto;

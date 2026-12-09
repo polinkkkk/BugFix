@@ -8,7 +8,6 @@ const emptyState = document.getElementById("empty-state");
 const addProject = document.getElementById("add-project");
 const emptyAddProject = document.getElementById("empty-add-project");
 
-const avatar = document.getElementById("avatar");
 const page = document.querySelector(".page");
 const description = document.getElementById("page-description");
 
@@ -87,19 +86,9 @@ async function loadProjects() {
 
     try {
         const [user, projects] = await Promise.all([
-            getJson("/api/auth/me"),
+            projectHeader.getUser(),
             getJson("/api/projects")
         ]);
-
-        avatar.textContent = user.userName
-            .trim()
-            .split(/\s+/)
-            .slice(0, 2)
-            .map(part => Array.from(part)[0])
-            .join("")
-            .toUpperCase();
-
-        avatar.title = user.userName;
 
         document.getElementById("account-notice").hidden =
             projects.length > 0 ||

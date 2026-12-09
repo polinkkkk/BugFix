@@ -82,12 +82,10 @@ const TicketPage = (() => {
             throw new Error("Откройте тикет из списка тикетов проекта.");
         }
         const [currentUser, project, ticket] = await Promise.all([
-            getJson("/api/auth/me"), getProject(projectId), getTicket(projectId, ticketId)
+            projectHeader.getUser(), getProject(projectId), getTicket(projectId, ticketId)
         ]);
         user = currentUser;
-        const avatar = document.getElementById("avatar");
-        avatar.textContent = user.userName.trim().split(/\s+/).slice(0, 2).map(part => Array.from(part)[0]).join("").toUpperCase();
-        avatar.title = user.userName;
+        projectHeader.setProjectRole(project.myRole);
         renderFacts(ticket);
         return { user, project, ticket, canEdit: project.myRole === "TeamLead" && !user.isTeacher && ticket.status !== "Closed" };
     }

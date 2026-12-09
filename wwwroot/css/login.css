@@ -6,8 +6,8 @@
 
 body {
     margin: 0;
-    height: 100%;
-    padding: 128px 84px 333px 83px;
+    min-height: 100vh;
+    padding: 96px clamp(16px, 3.35vw, 48px) 48px;
     background-color: #F5F8F7;
     color: #193130;
     font-family: 'Roboto', sans-serif;
@@ -16,8 +16,8 @@ body {
 
 .container {
     width: 100%;
-    max-width: 1273px;
-    min-height: 564px;
+    max-width: 1344px;
+    min-height: 752px;
     margin: 0 auto;
     padding: 32px;
     background-color: #ffffff;
@@ -31,30 +31,29 @@ body {
 }
 
 .title {
-    margin: 20px 0;
+    margin: 32px 0 16px;
     font-size: 48px;
     line-height: 1.2;
     font-weight: 700;
 }
 
 .description {
-    margin: 0 0 20px;
+    margin: 0 0 22px;
     color: #607f7d;
     line-height: 24px;
 }
 
 .login-form {
     width: 100%;
-    max-width: 918px;
+    max-width: 824px;
 }
 
 .form-field {
     width: 100%;
-    max-width: 823px;
 }
 
 .form-field + .form-field {
-    margin-top: 16px;
+    margin-top: 28px;
 }
 
 .form-field label {
@@ -66,7 +65,7 @@ body {
 .form-field input {
     display: block;
     width: 100%;
-    height: 42px;
+    height: 45px;
     padding: 0 15px;
     border: 1px solid #d8e3e1;
     border-radius: 8px;
@@ -88,12 +87,12 @@ body {
 .forgot {
     display: block;
     width: fit-content;
-    margin: 16px 0 0 auto;
+    margin: 32px 8px 0 auto;
     line-height: 24px;
 }
 
 a {
-    color: #193130;
+    color: #0F766E;
     text-decoration: underline;
     text-underline-offset: 3px;
 }
@@ -105,9 +104,8 @@ a:hover {
 button {
     display: block;
     width: 100%;
-    max-width: 725px;
-    min-height: 40px;
-    margin-top: 16px;
+    min-height: 45px;
+    margin-top: 28px;
     padding: 10px 20px;
     border: none;
     border-radius: 8px;
@@ -127,7 +125,7 @@ a:focus-visible {
 }
 
 .footer {
-    margin: 20px 0 0;
+    margin: 28px 0 0;
     color: #5C7774;
     line-height: 24px;
 }
@@ -219,15 +217,20 @@ a:focus-visible {
     cursor: pointer;
 }
 
-.notice[data-state="loading"] {
+.notice[data-state="loading"],
+.notice[data-state="logged-out"] {
     border-color: #dce5e2;
     background: #e5f3f0;
     color: #193130;
 }
 
-.notice[data-state="loading"]::before {
+.notice[data-state="loading"]::before,
+.notice[data-state="logged-out"]::before {
     color: #0f766e;
 }
+
+.notice[data-state="logged-out"] #form-message-description { color: #607F7D; }
+.active-registration { margin-left: 20px; }
 
 .form-field input:disabled {
     background: #f5f8f7;

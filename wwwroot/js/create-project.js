@@ -99,22 +99,10 @@ function setProjectState(state, message = "") {
 }
 
 async function loadUser() {
-    const user = await getJson("/api/auth/me");
+    const user = await projectHeader.getUser();
 
     userLoaded = true;
     canCreate = !user.isTeacher;
-
-    const avatar = document.querySelector(".profile-button");
-
-    avatar.textContent = user.userName
-        .trim()
-        .split(/\s+/)
-        .slice(0, 2)
-        .map(part => Array.from(part)[0])
-        .join("")
-        .toUpperCase();
-
-    avatar.title = user.userName;
 
     if (!canCreate) {
         setProjectState(
