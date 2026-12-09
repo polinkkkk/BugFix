@@ -1,0 +1,313 @@
+#account-actions .avatar {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border: 1px solid #D8E3E1;
+    border-radius: 50%;
+    background: #E5F3F0;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+#account-actions {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+}
+
+#account-actions .notifications {
+    position: relative;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: #607F7D;
+    cursor: pointer;
+}
+
+#account-actions .notifications:hover {
+    background: #F5F8F7;
+}
+
+#account-actions .notifications-count {
+    position: absolute;
+    top: 0;
+    right: 0;
+    display: grid;
+    place-items: center;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 8px;
+    background: #0F766E;
+    color: #FFFFFF;
+    font-weight: 700;
+    font-size: 10px;
+    line-height: 1;
+    font-family: 'Roboto', sans-serif;
+}
+
+#avatar {
+    color: inherit;
+    cursor: pointer;
+}
+
+.profile-menu {
+    position: fixed;
+    inset: calc(var(--account-header-bottom, 73px) + 7px) 32px auto auto;
+    width: min(329px, calc(100vw - 32px));
+    margin: 0;
+    padding: 21px 24px 24px;
+    color: #193130;
+    background: #fff;
+    border: 1px solid #D8E3E1;
+    border-radius: 10px;
+    box-shadow: 0 4px 0 rgb(25 49 48 / 7%);
+    overflow-wrap: anywhere;
+}
+
+#profile-email, #profile-role {
+    color: #607F7D;
+    font-size: 14px;
+}
+
+#profile-email {
+    margin: 5px 0 18px;
+}
+
+#profile-role {
+    margin: 0 0 23px;
+    padding: 15px 0;
+    border-block: 1px solid #D8E3E1;
+}
+
+.text-button, #close-notifications {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #0F766E;
+    cursor: pointer;
+}
+
+#logout,
+#logout-error,
+#notifications-action-error,
+.notifications-error-icon {
+    color: #B42318;
+}
+
+#logout-error, #notifications-action-error {
+    font-size: 14px;
+    margin: 8px 0 12px;
+}
+
+.notifications-panel {
+    position: fixed;
+    inset: var(--account-header-bottom, 73px) 0 0 auto;
+    width: min(497px, 100%);
+    height: auto;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 23px;
+    border: 0;
+    border-left: 1px solid #D8E3E1;
+    color: #193130;
+    overflow-y: auto;
+}
+
+.notifications-panel::backdrop {
+    background: linear-gradient(transparent var(--account-header-bottom, 73px), rgb(25 49 48 / 13%) var(--account-header-bottom, 73px));
+}
+
+.notifications-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.notifications-heading h2 { font-size: 28px; }
+
+#close-notifications {
+    min-width: 32px;
+    min-height: 40px;
+    font-size: 26px;
+    color: #607F7D;
+}
+
+.notifications-toolbar {
+    display: flex;
+    align-items: center;
+    min-height: 70px;
+}
+
+#read-all-notifications {
+    font-size: 14px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+#read-all-notifications:disabled {
+    cursor: default;
+}
+
+.notification-stack {
+    display: grid;
+    gap: 14px;
+}
+
+.notification-card, .notification-skeleton {
+    display: grid;
+    gap: 8px;
+    width: 100%;
+    min-height: 123px;
+    padding: 11px 15px 15px;
+    border: 1px solid #D8E3E1;
+    border-radius: 6px;
+    background: #fff;
+    text-align: left;
+}
+
+.notification-card {
+    position: relative;
+    overflow-wrap: anywhere;
+    color: inherit;
+    cursor: pointer;
+}
+
+.notification-card:hover {
+    border-color: #0F766E;
+}
+
+.notification-card.is-unread {
+    background: #E5F3F0;
+}
+
+.notification-card.is-unread strong {
+    padding-right: 20px;
+}
+
+.notification-card.is-unread::after {
+    content: "";
+    position: absolute;
+    top: 21px;
+    right: 19px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #0F766E;
+}
+
+.notification-card > span, .notification-card time {
+    color: #607F7D;
+}
+
+.notification-card > span {
+    font-size: 14px;
+}
+
+.notification-card time {
+    font-size: 12px;
+}
+
+.notification-skeleton {
+    background:
+        linear-gradient(#E7EEEB 0 0) 15px 23px / 67% 14px no-repeat,
+        linear-gradient(#E7EEEB 0 0) 15px 56px / 81% 12px no-repeat,
+        linear-gradient(#E7EEEB 0 0) 15px 89px / 27% 10px no-repeat;
+}
+
+.notifications-message {
+    width: min(298px, 100%);
+    margin: clamp(32px, 19vh, 194px) auto 0;
+    text-align: center;
+}
+
+#notifications-error { margin-top: clamp(24px, 15vh, 154px); }
+
+.notifications-message p {
+    margin: 14px 0 20px;
+    font-size: 23px;
+    line-height: 1.4;
+}
+
+.notifications-message small,
+#notifications-all-read {
+    color: #607F7D;
+}
+
+.notifications-message .header-panel-button {
+    width: 100%;
+    margin-top: 30px;
+}
+
+.notifications-error-icon {
+    display: inline-grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border: 1.5px solid currentColor;
+    border-radius: 50%;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+#notifications-all-read {
+    margin-top: 52px;
+    font-size: 14px;
+}
+
+#more-notifications {
+    width: 100%;
+    margin-top: 16px;
+}
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+
+body.account-panel-open {
+    overflow: hidden;
+}
+
+#account-actions button, .profile-menu button, .notifications-panel button {
+    font-family: inherit;
+}
+
+#account-actions [hidden], .profile-menu [hidden], .notifications-panel [hidden] {
+    display: none !important;
+}
+
+.notifications-heading h2 {
+    margin: 0;
+}
+
+.notification-card {
+    text-decoration: none;
+}
+
+.header-panel-button {
+    min-height: 45px;
+    padding: 10px 20px;
+    border: 1px solid #D8E3E1;
+    border-radius: 6px;
+    background: #fff;
+    color: #193130;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.header-panel-button:hover {
+    background: #F5F8F7;
+}

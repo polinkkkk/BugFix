@@ -7,4 +7,6 @@ public interface INotificationService
     Task<NotificationListDto> GetAllAsync(Guid userId, int offset, int limit);
 
     Task<bool> MarkAsReadAsync(Guid userId, Guid notificationId);
+
+    Task MarkAllAsReadAsync(Guid userId);
 }

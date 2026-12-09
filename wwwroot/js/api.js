@@ -1,4 +1,4 @@
-const apiUrl = "http://127.0.0.1:5080"
+const apiUrl = location.port === "5500" ? "http://127.0.0.1:5080" : "";
 
 function postJson(url, body) {
     return postRequest(url, JSON.stringify(body), { "Content-Type": "application/json" });
@@ -175,8 +175,9 @@ async function patchJson(path, body) {
         response = await fetch(`${apiUrl}${path}`, {
             method: "PATCH",
             credentials: "include",
-            headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)}
-        );
+            headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+            body: JSON.stringify(body)
+        });
     } 
     catch {
         throw new Error("Не удалось связаться с сервером. Повторите попытку.");

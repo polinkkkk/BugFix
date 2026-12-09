@@ -17,7 +17,7 @@ public sealed class NotificationService(ContextDB db) : INotificationService
             .OrderByDescending(notification => notification.CreatedAtUtc)
             .ThenByDescending(notification => notification.Id)
             .Skip(offset)
-            .Take(limit)
+            .Take(limit + 1)
             .Select(notification => new NotificationDto(
                 notification.Id,
                 notification.Type,
@@ -32,7 +32,13 @@ public sealed class NotificationService(ContextDB db) : INotificationService
                 notification.ReadAtUtc))
             .ToListAsync();
 
-        return new NotificationListDto(unreadCount, items);
+        var hasMore = items.Count > limit;
+        if (hasMore)
+        {
+            items.RemoveAt(limit);
+        }
+
+        return new NotificationListDto(unreadCount, items) { HasMore = hasMore };
     }
 
     public async Task<bool> MarkAsReadAsync(Guid userId, Guid notificationId)
@@ -47,6 +53,15 @@ public sealed class NotificationService(ContextDB db) : INotificationService
             );
 
         return updatedCount > 0;
+    }
+
+    public async Task MarkAllAsReadAsync(Guid userId)
+    {
+        var nowUtc = DateTime.UtcNow;
+
+        await ForUser(userId)
+            .Where(notification => notification.ReadAtUtc == null)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(notification => notification.ReadAtUtc, nowUtc));
     }
 
     private IQueryable<Notification> ForUser(Guid userId)

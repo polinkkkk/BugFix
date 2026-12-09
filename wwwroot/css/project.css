@@ -1,9 +1,5 @@
 @import url('./projects.css');
 
-body {
-    min-width: 1100px;
-}
-
 button, input, select {
     font: inherit;
 }
@@ -53,7 +49,7 @@ button, a, input, select {
     grid-template-columns: minmax(0, 1fr) 448px;
     align-items: start;
     gap: 24px;
-    margin-top: 32px;
+    margin-top: 117px;
 }
 
 .tickets-panel, .repository-panel, .team-panel {
@@ -166,6 +162,8 @@ button, a, input, select {
     color: #607F7D;
     font-size: 13px;
 }
+
+.ticket-number { white-space: nowrap; }
 
 .ticket-name {
     margin: 0;

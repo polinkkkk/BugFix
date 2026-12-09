@@ -632,7 +632,8 @@ public sealed class TicketService : ITicketService
         Guid projectId,
         TicketHistoryEntry historyEntry,
         IEnumerable<Guid> recipientUserIds,
-        string message
+        string message,
+        string? type = null
     )
     {
         _db.Notifications.AddRange(recipientUserIds
@@ -642,7 +643,7 @@ public sealed class TicketService : ITicketService
                 RecipientUserId = recipientUserId,
                 ProjectId = projectId,
                 TicketHistoryEntryId = historyEntry.Id,
-                Type = historyEntry.Action,
+                Type = type ?? historyEntry.Action,
                 Message = message,
                 CreatedAtUtc = historyEntry.CreatedAtUtc
             }));
@@ -1039,7 +1040,7 @@ public sealed class TicketService : ITicketService
         }
 
         HashSet<Guid>? requestedDeveloperIds = null;
-        Guid[]? requestedDeveloperUserIds = null;
+        Dictionary<Guid, Guid>? requestedDevelopers = null;
         var requestedDeveloperNames = new List<string>();
 
         if (request.DeveloperIds is not null)
@@ -1087,9 +1088,7 @@ public sealed class TicketService : ITicketService
 
             requestedDeveloperIds = ids.ToHashSet();
 
-            requestedDeveloperUserIds = developers
-                .Select(developer => developer.UserId)
-                .ToArray();
+            requestedDevelopers = developers.ToDictionary(developer => developer.Id, developer => developer.UserId);
 
             requestedDeveloperNames = developers
                 .Select(developer => developer.UserName)
@@ -1176,14 +1175,25 @@ public sealed class TicketService : ITicketService
 
         _db.TicketHistoryEntries.Add(historyEntry);
 
-        var recipientUserIds = requestedDeveloperUserIds
-            ?? ticket.Assignments.Select(assignment => assignment.Developer.UserId).ToArray();
+        var newlyAssignedUserIds = requestedDevelopers?
+            .Where(developer => !oldDeveloperIds.Contains(developer.Key))
+            .Select(developer => developer.Value)
+            .ToArray() ?? [];
+        var recipientUserIds = requestedDevelopers?.Values.AsEnumerable()
+            ?? ticket.Assignments.Select(assignment => assignment.Developer.UserId);
 
         AddTicketNotifications(
             projectId,
             historyEntry,
-            recipientUserIds,
+            recipientUserIds.Except(newlyAssignedUserIds),
             $"Тимлид обновил тикет «{ticket.Name}»."
+        );
+        AddTicketNotifications(
+            projectId,
+            historyEntry,
+            newlyAssignedUserIds,
+            $"Тимлид назначил вас ответственным за тикет «{ticket.Name}».",
+            "Assigned"
         );
 
         try

@@ -357,7 +357,7 @@ async function loadProject() {
 
     try {
         const [user, details] = await Promise.all([
-            getJson("/api/auth/me"),
+            projectHeader.getUser(),
             getJson(projectPath)
         ]);
 
@@ -401,10 +401,7 @@ async function loadProject() {
             ? "Выберите пользователей и назначьте каждому роль."
             : "Изменять состав команды может только тимлид.";
 
-        const avatar = document.querySelector(".profile-button");
-
-        avatar.textContent = getInitials(user.userName);
-        avatar.title = user.userName;
+        projectHeader.setProjectRole(project.myRole);
 
         document.getElementById("creator-avatar").textContent =
             getInitials(creator.userName);

@@ -27,6 +27,7 @@ function showFieldError(input, text) {
     const message = document.getElementById(`${input.id}-error`);
 
     input.classList.add("error");
+    input.setAttribute("aria-invalid", "true");
     message.textContent = text;
 }
 
@@ -35,6 +36,7 @@ function clearErrors() {
 
     form.querySelectorAll("input").forEach((input) => {
         input.classList.remove("error");
+        input.removeAttribute("aria-invalid");
     });
 
     form.querySelectorAll(".field-message").forEach((message) => {
@@ -53,6 +55,18 @@ function showLoading() {
     submitButton.disabled = true;
     submitSpinner.hidden = false;
     submitText.textContent = "Входим...";
+}
+
+const loginUrl = new URL(location.href);
+if (loginUrl.searchParams.get("loggedOut") === "1") {
+    try {
+        emailInput.value = sessionStorage.getItem("bugfix.logoutEmail") || "";
+        sessionStorage.removeItem("bugfix.logoutEmail");
+    } catch {}
+
+    showMessage("Вы вышли из аккаунта", "logged-out", "Для продолжения работы войдите снова.");
+    loginUrl.searchParams.delete("loggedOut");
+    history.replaceState(null, "", loginUrl);
 }
 
 form.addEventListener("submit", async (event) => {

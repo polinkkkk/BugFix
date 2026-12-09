@@ -6,8 +6,10 @@
 
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet" >
     <link rel="stylesheet" href="../css/add-teamates.css">
+    <link rel="stylesheet" href="../css/project-header.css">
 
     <script src="../js/api.js" defer></script>
+    <script src="../js/project-header.js" defer></script>
     <script src="../js/add-teamates.js" defer></script>
 </head>
 <body>
@@ -26,20 +28,7 @@
             </svg>
         </svg>
 
-        <div class="header-actions">
-            <button class="notification-button" type="button" title="Уведомления">
-                <svg width="28" height="32" viewBox="0 0 28 32" fill="none" >
-                    <path d="M5 22h18l-3-4V11a6 6 0 0 0-12 0v7l-3 4Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" />
-                    <path d="M11 26a3.3 3.3 0 0 0 6 0" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
-                </svg>
-
-                <span class="notification-count">2</span>
-            </button>
-
-            <button class="profile-button" type="button" title="Профиль">
-                ПД
-            </button>
-        </div>
+        <div class="header-actions" id="account-actions"></div>
     </header>
 
     <main class="page">

@@ -38,6 +38,18 @@ public sealed class NotificationsController(INotificationService notificationSer
         return found ? NoContent() : NotFound();
     }
 
+    [HttpPatch("read-all")]
+    public async Task<IActionResult> MarkAllAsRead()
+    {
+        if (!TryGetUserId(out var userId))
+        {
+            return Unauthorized();
+        }
+
+        await notificationService.MarkAllAsReadAsync(userId);
+        return NoContent();
+    }
+
     private bool TryGetUserId(out Guid userId)
     {
         return Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out userId);
