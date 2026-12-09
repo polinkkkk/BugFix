@@ -213,11 +213,9 @@ public class ContextDB : IdentityDbContext<AppUser, IdentityRole<Guid>, Guid>
             {
                 table.HasCheckConstraint(
                     "CK_TicketAttachments_State",
-                    """
-                    ("HistoryEntryId" IS NULL AND "DraftOwnerId" IS NOT NULL AND "DraftExpiresAtUtc" IS NOT NULL)
-                    OR
-                    ("HistoryEntryId" IS NOT NULL AND "DraftOwnerId" IS NULL AND "DraftExpiresAtUtc" IS NULL)
-                    """
+                    "(\"HistoryEntryId\" IS NULL AND \"DraftOwnerId\" IS NOT NULL AND \"DraftExpiresAtUtc\" IS NOT NULL)\n" +
+                    "OR\n" +
+                    "(\"HistoryEntryId\" IS NOT NULL AND \"DraftOwnerId\" IS NULL AND \"DraftExpiresAtUtc\" IS NULL)"
                 );
             });
 

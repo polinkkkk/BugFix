@@ -22,6 +22,7 @@ const TicketPage = (() => {
         notice.hidden = !title;
         notice.classList.toggle("is-error", type === "error");
         notice.classList.toggle("is-success", type === "success");
+        notice.classList.toggle("is-warning", type === "warning");
         notice.querySelector(".notice-icon").textContent = type === "success" ? "✓" : "!";
         document.getElementById("notice-title").textContent = title;
         document.getElementById("notice-description").textContent = description;
@@ -29,6 +30,16 @@ const TicketPage = (() => {
 
     function displayDate(iso) {
         return iso ? iso.split("-").reverse().join(".") : "Не указан";
+    }
+
+    function httpUrl(value) {
+        if (!/^https?:\/\//i.test(value)) return null;
+        try {
+            const url = new URL(value);
+            return url.hostname ? url : null;
+        } catch {
+            return null;
+        }
     }
 
     function timeZone() {
@@ -64,6 +75,10 @@ const TicketPage = (() => {
 
     function formatTimestamp(value) {
         return new Intl.DateTimeFormat("ru-RU", { timeZone: timeZone(), day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date(value));
+    }
+
+    function formatFileSize(bytes) {
+        return bytes < 1024 ? `${bytes} Б` : `${(bytes / 1024).toLocaleString("ru-RU", { maximumFractionDigits: 1 })} КБ`;
     }
 
     function renderFacts(ticket) {
@@ -107,5 +122,6 @@ const TicketPage = (() => {
         return `BF-${ticket.id.slice(0, 6).toUpperCase()}`;
     }
 
-    return { projectId, ticketId, viewUrl, editUrl, projectUrl, showNotice, displayDate, todayIso, parseDeadline, formatTimestamp, renderFacts, load, loading, loadFailed, number };
+    return { projectId, ticketId, viewUrl, editUrl, projectUrl, showNotice, displayDate, todayIso, parseDeadline, formatTimestamp, formatFileSize, renderFacts, load, loading, loadFailed, number, httpUrl };
 })();
+

@@ -258,3 +258,426 @@ button:disabled, input:disabled, select:disabled, textarea:disabled {
 .retry-button {
     margin-top: 20px;
 }
+
+body:is(.developer-ticket, .tester-ticket) {
+    min-width: 0;
+    overflow-y: auto;
+    background: #F4F7F6;
+}
+
+:is(.developer-ticket, .tester-ticket) .header {
+    border-color: transparent;
+    background: transparent;
+}
+
+:is(.developer-ticket, .tester-ticket) .notifications {
+    cursor: default;
+}
+
+:is(.developer-ticket, .tester-ticket) .ticket-page {
+    padding-top: 34px;
+}
+
+:is(.developer-ticket, .tester-ticket) .ticket-page h1 {
+    font-size: 30px;
+    line-height: 1.35;
+}
+
+:is(.developer-ticket, .tester-ticket) .page-description {
+    margin: 8px 0 22px;
+}
+
+:is(.developer-ticket, .tester-ticket) .back-link {
+    color: #0F766E;
+    font-size: 14px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+:is(.developer-ticket, .tester-ticket) .back-link:hover {
+    text-decoration: underline;
+}
+
+:is(.developer-ticket, .tester-ticket) .page-notice {
+    align-items: center;
+    padding: 10px 23px;
+    overflow-wrap: anywhere;
+}
+
+:is(.developer-ticket, .tester-ticket) .notice-icon {
+    display: none;
+}
+
+.developer-ticket .reviewing-ticket .page-notice.is-error .notice-icon,
+.tester-ticket .close-failed .notice-icon,
+.developer-ticket .page-notice.is-warning .notice-icon {
+    display: grid;
+    align-self: flex-start;
+}
+
+:is(.developer-ticket, .tester-ticket) .ticket-layout {
+    grid-template-columns: minmax(0, 1.74fr) minmax(0, 1fr);
+    margin-top: 30px;
+}
+
+:is(.developer-ticket, .tester-ticket) .ticket-page:has(.page-notice:not([hidden])) .ticket-layout {
+    margin-top: 30px;
+}
+
+:is(.developer-ticket, .tester-ticket) .ticket-panel {
+    padding: 17px 23px 26px;
+}
+
+:is(.developer-ticket, .tester-ticket) .ticket-sidebar {
+    min-height: 0;
+    padding: 14px 25px 8px;
+}
+
+:is(.developer-ticket, .tester-ticket) .ticket-facts > div {
+    margin: 0 0 25px;
+}
+
+:is(.developer-ticket, .tester-ticket) .ticket-status {
+    min-width: 93px;
+    padding: 5px 15px;
+}
+
+:is(.developer-ticket, .tester-ticket) .ticket-description h2 {
+    font-size: 22px;
+    line-height: 30px;
+}
+
+:is(.developer-ticket, .tester-ticket) .ticket-description h2:not(:first-child) {
+    margin-top: 17px;
+}
+
+:is(.developer-ticket, .tester-ticket) .ticket-text {
+    line-height: 1.75;
+}
+
+:is(.developer-ticket, .tester-ticket) .ticket-fix,
+.developer-ticket .ticket-fix[hidden] + .ticket-files {
+    margin-top: 32px;
+}
+
+.ticket-files,
+.ticket-history-section {
+    margin-top: 20px;
+}
+
+.tester-ticket .ticket-fix h2,
+.tester-ticket .ticket-files h2,
+.tester-ticket .ticket-history-section h2,
+.has-return-result .ticket-fix h2 {
+    font-size: 19px;
+}
+
+.ticket-fix-links,
+.ticket-attachments {
+    margin: 0 0 25px;
+    padding: 0;
+    list-style: none;
+}
+
+.ticket-fix-links {
+    display: grid;
+    gap: 4px;
+    overflow-wrap: anywhere;
+}
+
+.ticket-fix-links a:hover,
+.attachment-download:hover {
+    text-decoration: underline;
+}
+
+.ticket-attachments {
+    display: grid;
+    gap: 8px;
+}
+
+.ticket-attachment {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    min-height: 48px;
+    padding: 11px 15px;
+    border: 1px solid #D8E3E1;
+    border-radius: 5px;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.ticket-attachment .attachment-name {
+    overflow-wrap: anywhere;
+}
+
+.attachment-download {
+    white-space: nowrap;
+}
+
+.developer-ticket .ticket-history {
+    margin-top: 6px;
+}
+
+.ticket-history-details summary {
+    width: fit-content;
+    color: #607F7D;
+    font-size: 14px;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+}
+
+.ticket-history-details summary:hover {
+    text-decoration: underline;
+}
+
+.ticket-history-details .ticket-history {
+    margin-top: 12px;
+}
+
+.history-files {
+    margin: 8px 0 0;
+}
+
+.ticket-developer-actions {
+    margin: 25px;
+}
+
+.ticket-developer-actions .primary-button {
+    width: 100%;
+}
+
+.ticket-developer-actions .primary-button:disabled {
+    border-color: #E5F3F0;
+    background: #E5F3F0;
+    color: #496563;
+}
+
+.review-form {
+    display: flex;
+    flex-direction: column;
+}
+
+.review-fields {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    margin: 0;
+    padding: 4px 0 0;
+    border: 0;
+}
+
+.review-field {
+    margin-bottom: 22px;
+}
+
+.review-field label {
+    display: block;
+    margin-bottom: 7px;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.review-input {
+    width: 100%;
+    min-width: 0;
+    min-height: 46px;
+    padding: 9px 13px;
+    border: 1px solid #D8E3E1;
+    border-radius: 5px;
+    background: #FFFFFF;
+    color: inherit;
+}
+
+.review-input.is-invalid {
+    border-color: #D97575;
+}
+
+.review-hint,
+.review-error {
+    margin: 6px 0 0;
+    color: #607F7D;
+    font-size: 14px;
+}
+
+.review-error {
+    color: #B82C22;
+}
+
+.review-input-row {
+    display: flex;
+    gap: 8px;
+}
+
+.review-remove-link {
+    width: 36px;
+    flex-shrink: 0;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: #496563;
+    font-size: 22px;
+}
+
+.review-remove-link:hover {
+    background: #E5F3F0;
+}
+
+.review-add-link {
+    align-self: flex-start;
+}
+
+.review-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: auto;
+    padding-top: 34px;
+}
+
+.review-actions .primary-button {
+    min-width: min(250px, 100%);
+}
+
+.tester-ticket .ticket-sidebar {
+    min-height: 535px;
+}
+
+.ticket-tester-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin: 24px 25px 0;
+}
+
+.ticket-tester-actions .secondary-button {
+    min-width: 0;
+}
+
+.rework-form .review-fields {
+    padding-top: 15px;
+}
+
+.rework-reason {
+    min-height: 244px;
+}
+
+.rework-input {
+    display: block;
+    min-height: 175px;
+    resize: vertical;
+}
+
+.rework-input::placeholder {
+    color: #607F7D;
+}
+
+.rework-files {
+    padding: 10px 15px;
+    border: 1px solid #D8E3E1;
+    border-radius: 5px;
+}
+
+.rework-file-list {
+    display: grid;
+    gap: 6px;
+    margin: 0 0 6px;
+    padding: 0;
+    list-style: none;
+}
+
+.rework-file {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 14px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.page-notice.is-warning,
+.rework-result {
+    border-color: #E8DEB9;
+    background: #FCF7E5;
+}
+
+.page-notice.is-warning .notice-title,
+.page-notice.is-warning .notice-icon {
+    border-color: #916700;
+    color: #916700;
+}
+
+.rework-result {
+    margin-top: 32px;
+    padding: 9px 15px 11px;
+    border-width: 1px;
+    border-style: solid;
+    border-radius: 6px;
+}
+
+.ticket-description .rework-result h2 {
+    margin-bottom: 4px;
+    font-size: 18px;
+}
+
+.rework-result .ticket-attachments {
+    margin: 8px 0 0;
+}
+
+.rework-result .ticket-attachment {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 0 5px;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    color: #0F766E;
+    font-weight: 400;
+}
+
+.rework-result .attachment-download {
+    text-decoration: underline;
+}
+
+.has-return-result .ticket-history-section {
+    margin-top: 36px;
+}
+
+body:has(.has-return-result, .close-failed) .header {
+    border-color: #D8E3E1;
+    background: #FFFFFF;
+}
+
+:is(.has-return-result, .close-failed) .ticket-side {
+    display: flex;
+    flex-direction: column;
+    min-height: 617px;
+    border: 1px solid #D8E3E1;
+    border-radius: 10px;
+    background: #FFFFFF;
+}
+
+:is(.has-return-result, .close-failed) .ticket-sidebar {
+    min-height: 0;
+    border: 0;
+}
+
+.has-return-result .ticket-developer-actions,
+.close-failed .ticket-tester-actions {
+    margin: auto 23px 44px;
+}
+
+.close-failed :is(.ticket-fix, .ticket-history-details) a,
+.close-failed .ticket-history-details summary {
+    color: #0F766E;
+    text-decoration: underline;
+}
+
+.close-failed .ticket-history-section h2 {
+    display: none;
+}
+

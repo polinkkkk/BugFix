@@ -1,16 +1,18 @@
 const apiUrl = "http://127.0.0.1:5080"
 
-async function postJson(url, body) {
+function postJson(url, body) {
+    return postRequest(url, JSON.stringify(body), { "Content-Type": "application/json" });
+}
+
+async function postRequest(url, body, headers) {
     let response;
 
     try {
         response = await fetch(`${apiUrl}${url}`, {
             method: "POST",
             credentials: "include",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify(body)
+            headers,
+            body
         });
     } catch {
         throw new Error(
@@ -202,10 +204,41 @@ async function patchJson(path, body) {
     return data;
 }
 
+function ticketPath(projectId, ticketId) {
+    return `/api/projects/${encodeURIComponent(projectId)}/tickets/${encodeURIComponent(ticketId)}`;
+}
+
 function getTicket(projectId, ticketId) {
     return getJson(`/api/projects/${encodeURIComponent(projectId)}/tickets/${encodeURIComponent(ticketId)}`);
 }
 
 function updateTicket(projectId, ticketId, request) {
     return patchJson(`/api/projects/${encodeURIComponent(projectId)}/tickets/${encodeURIComponent(ticketId)}`, request);
+}
+
+function takeTicket(projectId, ticketId, version) {
+    return postJson(`${ticketPath(projectId, ticketId)}/take`, { version });
+}
+
+function submitTicket(projectId, ticketId, request) {
+    return postJson(`${ticketPath(projectId, ticketId)}/submit`, request);
+}
+
+function closeTicket(projectId, ticketId, version) {
+    return postJson(`${ticketPath(projectId, ticketId)}/close`, { version });
+}
+
+function returnTicket(projectId, ticketId, { version, comment, files }) {
+    const path = ticketPath(projectId, ticketId);
+    if (!files.length) return postJson(`${path}/return`, { version, comment });
+
+    const body = new FormData();
+    body.append("Version", version);
+    body.append("Comment", comment);
+    for (const file of files) body.append("Attachments", file);
+    return postRequest(`${path}/return-with-attachments`, body);
+}
+
+function ticketAttachmentUrl(projectId, ticketId, attachmentId) {
+    return `${apiUrl}${ticketPath(projectId, ticketId)}/attachments/${encodeURIComponent(attachmentId)}`;
 }

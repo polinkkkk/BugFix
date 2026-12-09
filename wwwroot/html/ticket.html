@@ -5,6 +5,7 @@
     <link rel="stylesheet" href="../css/ticket.css">
     <script src="../js/api.js" defer></script>
     <script src="../js/ticket-common.js" defer></script>
+    <script src="../js/ticket-rework.js" defer></script>
     <script src="../js/ticket.js" defer></script>
 </head>
 <body>
@@ -23,7 +24,7 @@
             </svg>
         </svg>
         <div class="header-actions">
-            <span class="notifications" title="Уведомления"><svg width="28" height="32" viewBox="0 0 28 32" fill="none"><path d="M5 13a9 9 0 0 1 18 0v7l3 4H2l3-4v-7ZM10 28a4 4 0 0 0 8 0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            <span class="notifications" id="ticket-notifications" title="Уведомления"><svg width="28" height="32" viewBox="0 0 28 32" fill="none"><path d="M5 13a9 9 0 0 1 18 0v7l3 4H2l3-4v-7ZM10 28a4 4 0 0 0 8 0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="notifications-count" id="ticket-notifications-count" hidden></span></span>
             <div class="avatar" id="avatar">…</div>
         </div>
     </header>
@@ -38,31 +39,120 @@
         <div class="loading-panel" id="loading-panel">Загружаем данные тикета...</div>
         <button class="secondary-button retry-button" id="retry-button" type="button" hidden>Повторить загрузку</button>
         <div class="ticket-layout" id="ticket-content" hidden>
-            <section class="ticket-panel ticket-description">
+            <section class="ticket-panel ticket-description" id="ticket-details">
                 <h2>Описание проблемы</h2>
                 <p class="ticket-text" id="ticket-description"></p>
                 <h2>Шаги воспроизведения</h2>
                 <p class="ticket-text" id="ticket-steps"></p>
-                <h2>Вложения</h2>
-                <p class="empty-hint">Вложений нет.</p>
-                <h2>История</h2>
-                <div class="ticket-history" id="ticket-history"></div>
+                <section class="rework-result" id="rework-result" hidden>
+                    <h2>Результат проверки · требуется доработка</h2>
+                    <p class="ticket-text" id="rework-result-comment"></p>
+                    <ul class="ticket-attachments" id="rework-result-files" hidden></ul>
+                </section>
+                <section class="ticket-fix" id="ticket-fix" hidden>
+                    <h2 id="ticket-fix-title">Исправление</h2>
+                    <ul class="ticket-fix-links" id="ticket-fix-links"></ul>
+                </section>
+                <section class="ticket-files" id="ticket-files">
+                    <h2>Вложения</h2>
+                    <p class="empty-hint" id="ticket-no-attachments">Вложений нет.</p>
+                    <ul class="ticket-attachments" id="ticket-attachments" hidden></ul>
+                </section>
+                <section class="ticket-history-section">
+                    <h2 id="ticket-history-title">История</h2>
+                    <div class="ticket-history" id="ticket-history"></div>
+                    <details class="ticket-history-details" id="ticket-history-details" hidden>
+                        <summary id="ticket-history-summary"></summary>
+                        <div class="ticket-history" id="ticket-history-full"></div>
+                    </details>
+                </section>
             </section>
-            <aside class="ticket-panel ticket-sidebar">
-                <h2>Данные тикета</h2>
-                <dl class="ticket-facts">
-                    <div><dt>Статус</dt><dd><span class="ticket-status" id="ticket-status"></span></dd></div>
-                    <div><dt>Автор</dt><dd id="ticket-author"></dd></div>
-                    <div><dt>Приоритет</dt><dd id="ticket-priority-value"></dd></div>
-                    <div><dt>Дедлайн</dt><dd id="ticket-deadline-value"></dd></div>
-                    <div><dt>Ответственные</dt><dd id="ticket-assignees-value"></dd></div>
-                </dl>
-                <a class="primary-button edit-ticket-link" id="edit-ticket-link" hidden>Редактировать тикет</a>
+            <form class="ticket-panel review-form" id="review-form" novalidate hidden>
+                <h2>Данные исправления</h2>
+                <fieldset class="review-fields" id="review-fields" disabled>
+                    <div class="review-field">
+                        <label for="review-release">Релиз *</label>
+                        <input class="review-input" id="review-release" name="release" type="text" list="review-releases" maxlength="100" required>
+                        <datalist id="review-releases"></datalist>
+                        <p class="review-error" id="review-release-error" hidden></p>
+                        <p class="review-hint">Можно выбрать существующий релиз или ввести новую версию.</p>
+                    </div>
+                    <div class="review-field">
+                        <label for="review-link">Ссылка на коммит или MR *</label>
+                        <input class="review-input" id="review-link" name="commit-links" type="url" maxlength="500">
+                        <p class="review-error" id="review-link-error" hidden></p>
+                    </div>
+                    <div id="review-extra-links"></div>
+                    <button class="secondary-button review-add-link" id="review-add-link" type="button">+ Добавить ссылку</button>
+                    <div class="review-actions">
+                        <button class="secondary-button" id="review-cancel" type="button">Отмена</button>
+                        <button class="primary-button" id="review-submit" type="submit">Отправить на проверку</button>
+                    </div>
+                </fieldset>
+            </form>
+            <form class="ticket-panel review-form rework-form" id="rework-form" novalidate hidden>
+                <h2>Результат проверки</h2>
+                <fieldset class="review-fields" id="rework-fields" disabled>
+                    <div class="review-field rework-reason">
+                        <label for="rework-comment">Причина возврата *</label>
+                        <textarea class="review-input rework-input" id="rework-comment" name="comment" maxlength="9000" placeholder="Опишите, что именно не работает." required></textarea>
+                        <p class="review-error" id="rework-comment-error" hidden></p>
+                    </div>
+                    <div class="review-field">
+                        <label for="rework-files">Скриншоты или логи (необязательно)</label>
+                        <div class="rework-files">
+                            <ul class="rework-file-list" id="rework-file-list" hidden></ul>
+                            <input id="rework-files" type="file" accept=".png,.jpg,.jpeg,.webp,.pdf,.txt,.log" multiple hidden>
+                            <button class="secondary-button" id="rework-add-file" type="button">+ Прикрепить файл</button>
+                        </div>
+                        <p class="review-error" id="rework-files-error" hidden></p>
+                    </div>
+                    <div class="review-actions">
+                        <button class="secondary-button" id="rework-cancel" type="button">Отмена</button>
+                        <button class="primary-button" id="rework-submit" type="submit">Вернуть на доработку</button>
+                    </div>
+                </fieldset>
+            </form>
+            <aside class="ticket-side">
+                <section class="ticket-panel ticket-sidebar">
+                    <h2>Данные тикета</h2>
+                    <dl class="ticket-facts">
+                        <div><dt>Статус</dt><dd><span class="ticket-status" id="ticket-status"></span></dd></div>
+                        <div><dt>Автор</dt><dd id="ticket-author"></dd></div>
+                        <div><dt>Приоритет</dt><dd id="ticket-priority-value"></dd></div>
+                        <div><dt>Дедлайн</dt><dd id="ticket-deadline-value"></dd></div>
+                        <div><dt id="ticket-assignees-label">Ответственные</dt><dd id="ticket-assignees-value"></dd></div>
+                        <div id="ticket-release" hidden><dt>Релиз исправления</dt><dd id="ticket-release-value"></dd></div>
+                    </dl>
+                    <a class="primary-button edit-ticket-link" id="edit-ticket-link" hidden>Редактировать тикет</a>
+                </section>
+                <div class="ticket-developer-actions" id="ticket-developer-actions" hidden>
+                    <button class="primary-button" id="take-ticket" type="button" hidden>Взять в работу</button>
+                    <button class="primary-button" id="open-review" type="button" hidden>Отправить на проверку</button>
+                    <p class="review-hint" id="ticket-occupied-hint" hidden>Тикет занят другим разработчиком.</p>
+                </div>
+                <div class="ticket-tester-actions" id="ticket-tester-actions" hidden>
+                    <button class="primary-button" id="close-ticket" type="button">Закрыть тикет</button>
+                    <button class="secondary-button" id="open-rework" type="button">Вернуть на доработку</button>
+                </div>
             </aside>
         </div>
     </main>
     <template id="history-template">
-        <p class="history-entry"><span class="history-heading"></span><span class="history-details"></span></p>
+        <div class="history-entry"><span class="history-heading"></span><span class="history-details"></span><ul class="ticket-attachments history-files" hidden></ul></div>
+    </template>
+    <template id="ticket-attachment-template">
+        <li class="ticket-attachment"><span class="attachment-name"></span><a class="attachment-download" download>Скачать ↓</a></li>
+    </template>
+    <template id="review-link-template">
+        <div class="review-field review-extra-field">
+            <label class="review-extra-label">Дополнительная ссылка</label>
+            <div class="review-input-row"><input class="review-input" name="commit-links" type="url" maxlength="500"><button class="review-remove-link" type="button" title="Удалить ссылку">×</button></div>
+            <p class="review-error" hidden></p>
+        </div>
+    </template>
+    <template id="rework-file-template">
+        <li class="rework-file"><span class="attachment-name"></span><button class="review-remove-link" type="button" title="Удалить файл">×</button></li>
     </template>
 </body>
 </html>

@@ -477,6 +477,7 @@ public sealed class TicketService : ITicketService
             .ThenByDescending(ticket => ticket.Id)
             .Select(ticket => new TicketListItemDto(
                 ticket.Id,
+                ticket.ProjectId,
                 ticket.Name,
                 ticket.Priority,
                 ticket.Deadline,
@@ -490,6 +491,7 @@ public sealed class TicketService : ITicketService
                     "Tester"))
             {
                 Version = ticket.Version,
+                Release = ticket.Release,
 
                 Assignments = ticket.Assignments
                     .OrderBy(assignment => assignment.Developer.User.UserName)
