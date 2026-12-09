@@ -22,7 +22,14 @@ builder.Services.AddScoped<ITicketService, TicketService>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
 
 builder.Services.Configure<PasswordResetOptions>(builder.Configuration.GetSection("PasswordReset"));
-builder.Services.AddScoped<IPasswordResetEmailSender, SmtpPasswordResetEmailSender>();
+if (builder.Configuration["PasswordReset:Provider"] == "Resend")
+{
+    builder.Services.AddHttpClient<IPasswordResetEmailSender, ResendPasswordResetEmailSender>();
+}
+else
+{
+    builder.Services.AddScoped<IPasswordResetEmailSender, SmtpPasswordResetEmailSender>();
+}
 
 builder.Services.AddIdentity<AppUser, IdentityRole<Guid>>(options =>
     {
