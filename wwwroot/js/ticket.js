@@ -394,7 +394,6 @@ function renderTicket(mode) {
     document.body.classList.toggle("developer-ticket", isDeveloper);
     document.body.classList.toggle("tester-ticket", tester);
     ticketPage.classList.toggle("has-return-result", Boolean(returned));
-    if (!isDeveloper && !tester) document.getElementById("ticket-notifications-count").hidden = true;
 
     document.getElementById("ticket-description").textContent = ticket.description;
     document.getElementById("ticket-steps").textContent = ticket.stepsToReproduce;
@@ -441,19 +440,6 @@ function showCardNotice() {
     }
 }
 
-async function loadNotificationCount() {
-    try {
-        const { unreadCount } = await getJson("/api/notifications?limit=1");
-        if (!developerActions() && !isTester()) return;
-
-        const count = document.getElementById("ticket-notifications-count");
-        count.textContent = unreadCount > 99 ? "99+" : unreadCount;
-        count.hidden = !unreadCount;
-        document.getElementById("ticket-notifications").title = `Непрочитанных уведомлений: ${unreadCount}`;
-    } catch {
-    }
-}
-
 async function loadTicket() {
     TicketPage.loading(true);
     TicketPage.showNotice();
@@ -463,7 +449,6 @@ async function loadTicket() {
         ticketContext = await TicketPage.load();
         renderTicket();
         showCardNotice();
-        if (developerActions() || isTester()) loadNotificationCount();
 
         const key = `bugfix-ticket-saved:${projectId}:${ticketId}`;
         let saved = false;

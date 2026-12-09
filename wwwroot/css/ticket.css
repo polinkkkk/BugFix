@@ -265,11 +265,6 @@ body:is(.developer-ticket, .tester-ticket) {
     background: #F4F7F6;
 }
 
-:is(.developer-ticket, .tester-ticket) .header {
-    border-color: transparent;
-    background: transparent;
-}
-
 :is(.developer-ticket, .tester-ticket) .notifications {
     cursor: default;
 }
