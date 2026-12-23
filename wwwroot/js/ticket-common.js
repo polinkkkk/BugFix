@@ -10,13 +10,6 @@ const TicketPage = (() => {
     const priorityNames = { 1: "1 — Высокий", 2: "2 — Средний", 3: "3 — Низкий" };
     let user = null;
 
-    function updateOverflow() {
-        document.body.classList.toggle("has-page-overflow", document.getElementById("ticket-page").getBoundingClientRect().bottom > innerHeight);
-    }
-
-    new ResizeObserver(updateOverflow).observe(document.getElementById("ticket-page"));
-    window.addEventListener("resize", updateOverflow);
-
     function showNotice(title = "", description = "", type = "info") {
         const notice = document.getElementById("page-notice");
         notice.hidden = !title;

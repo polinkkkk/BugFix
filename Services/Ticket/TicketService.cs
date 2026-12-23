@@ -1236,7 +1236,12 @@ public sealed class TicketService : ITicketService
 
     public Task<TicketOperationResult<TicketDetailsDto>> CloseAsync(Guid projectId, Guid ticketId, Guid userId, CloseTicketRequest request)
     {
-        return ReviewAsync(projectId, ticketId, userId, request.Version, TicketStatus.Closed);
+        return ReviewAsync(projectId, ticketId, userId, request.Version, ReviewAction.Close);
+    }
+
+    public Task<TicketOperationResult<TicketDetailsDto>> ReopenAsync(Guid projectId, Guid ticketId, Guid userId, ReopenTicketRequest request)
+    {
+        return ReviewAsync(projectId, ticketId, userId, request.Version, ReviewAction.Reopen);
     }
 
     public Task<TicketOperationResult<TicketDetailsDto>> ReturnAsync(Guid projectId, Guid ticketId, Guid userId, ReturnTicketRequest request)
@@ -1246,18 +1251,20 @@ public sealed class TicketService : ITicketService
             ticketId,
             userId,
             request.Version,
-            TicketStatus.InProgress,
+            ReviewAction.Return,
             request.Comment,
             request.Attachments
         );
     }
+
+    private enum ReviewAction { Close, Return, Reopen }
 
     private async Task<TicketOperationResult<TicketDetailsDto>> ReviewAsync(
         Guid projectId,
         Guid ticketId,
         Guid userId,
         Guid? version,
-        TicketStatus newStatus,
+        ReviewAction action,
         string? comment = null,
         IReadOnlyList<IFormFile>? files = null
     )
@@ -1280,7 +1287,7 @@ public sealed class TicketService : ITicketService
         {
             return new(
                 TicketOperationStatus.Forbidden,
-                Message: "Проверить исправление может только тестировщик этого ПО."
+                Message: "Это действие доступно только тестировщику этого ПО."
             );
         }
 
@@ -1314,18 +1321,20 @@ public sealed class TicketService : ITicketService
             );
         }
 
-        if (ticket.Status != TicketStatus.InReview)
+        var reopening = action == ReviewAction.Reopen;
+        if (ticket.Status != (reopening ? TicketStatus.Closed : TicketStatus.InReview))
         {
             return new(
                 TicketOperationStatus.Conflict,
-                Message: "Проверить исправление можно только у тикета со статусом «На проверке»."
+                Message: reopening
+                    ? "Повторно открыть можно только закрытый тикет."
+                    : "Проверить исправление можно только у тикета со статусом «На проверке»."
             );
         }
 
-        var isClosing = newStatus == TicketStatus.Closed;
         comment = comment?.Trim();
 
-        if (!isClosing && (string.IsNullOrWhiteSpace(comment) || comment.Length > 9000))
+        if (action == ReviewAction.Return && (string.IsNullOrWhiteSpace(comment) || comment.Length > 9000))
         {
             return new(
                 TicketOperationStatus.InvalidRequest,
@@ -1341,32 +1350,39 @@ public sealed class TicketService : ITicketService
             return new(attachments.Status, Message: attachments.Message, Field: attachments.Field);
         }
 
-        ticket.Status = newStatus;
+        var (status, eventName, details, message) = action switch
+        {
+            ReviewAction.Close => (TicketStatus.Closed, "Closed",
+                "Статус: На проверке --> Закрыт.", $"Тикет «{ticket.Name}» закрыт."),
+            ReviewAction.Reopen => (TicketStatus.InProgress, "Reopened",
+                "Статус: Закрыт --> В работе.", $"Тикет «{ticket.Name}» снова открыт."),
+            ReviewAction.Return => (TicketStatus.InProgress, "ReturnedForRework",
+                $"Статус: На проверке --> В работе.\nПричина возврата: {comment}",
+                $"Тикет «{ticket.Name}» возвращён на доработку."),
+            _ => throw new ArgumentOutOfRangeException(nameof(action))
+        };
+
+        ticket.Status = status;
         ticket.Version = Guid.NewGuid();
 
         var historyEntry = new TicketHistoryEntry
         {
             TicketId = ticket.Id,
             ActorUserId = userId,
-            Action = isClosing ? "Closed" : "ReturnedForRework",
-            Details = isClosing
-                ? "Статус: На проверке --> Закрыт."
-                : $"Статус: На проверке --> В работе.\nПричина возврата: {comment}",
+            Action = eventName,
+            Details = details,
             CreatedAtUtc = DateTime.UtcNow,
             Attachments = attachments.Value!.ToList()
         };
 
         _db.TicketHistoryEntries.Add(historyEntry);
 
-        if (!isClosing)
-        {
-            AddTicketNotifications(
-                projectId,
-                historyEntry,
-                ticket.Assignments.Select(assignment => assignment.Developer.UserId),
-                $"Тикет «{ticket.Name}» возвращён на доработку."
-            );
-        }
+        AddTicketNotifications(
+            projectId,
+            historyEntry,
+            ticket.Assignments.Select(assignment => assignment.Developer.UserId),
+            message
+        );
 
         try
         {

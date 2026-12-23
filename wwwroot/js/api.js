@@ -229,6 +229,10 @@ function closeTicket(projectId, ticketId, version) {
     return postJson(`${ticketPath(projectId, ticketId)}/close`, { version });
 }
 
+function reopenTicket(projectId, ticketId, version) {
+    return postJson(`${ticketPath(projectId, ticketId)}/reopen`, { version });
+}
+
 function returnTicket(projectId, ticketId, { version, comment, files }) {
     const path = ticketPath(projectId, ticketId);
     if (!files.length) return postJson(`${path}/return`, { version, comment });

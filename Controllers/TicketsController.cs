@@ -129,6 +129,20 @@ public sealed class TicketsController : ControllerBase
         return ToResponse(result);
     }
 
+    [HttpPost("{ticketId:guid}/reopen")]
+    [Consumes("application/json")]
+    public async Task<IActionResult> Reopen(Guid projectId, Guid ticketId, [FromBody] ReopenTicketRequest request)
+    {
+        if (!TryGetUserId(out var userId))
+        {
+            return Unauthorized();
+        }
+
+        var result = await _ticketService.ReopenAsync(projectId, ticketId, userId, request);
+
+        return ToResponse(result);
+    }
+
     [HttpPost("with-attachments")]
     [Consumes("multipart/form-data")]
     [RequestSizeLimit(16 * 1024 * 1024)]

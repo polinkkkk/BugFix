@@ -153,13 +153,14 @@ const { projectId, ticketId } = TicketPage;
 const backLink = document.getElementById("back-link");
 const takeButton = document.getElementById("take-ticket");
 const openReviewButton = document.getElementById("open-review");
+const reopenButton = document.getElementById("reopen-ticket");
 const closeTicketButton = document.getElementById("close-ticket");
 const openReworkButton = document.getElementById("open-rework");
 const ticketPage = document.getElementById("ticket-page");
 const ticketContent = document.getElementById("ticket-content");
 let ticketContext = null;
 let takingTicket = false;
-let closingTicket = false;
+let changingResolution = false;
 
 backLink.href = TicketPage.projectUrl;
 
@@ -191,7 +192,7 @@ function canCheckFix() {
 
 function latestReviewDecision(ticket) {
     return (ticket.history ?? []).findLast(entry =>
-        ["SubmittedForReview", "ReturnedForRework", "Closed"].includes(entry.action));
+        ["SubmittedForReview", "ReturnedForRework", "Closed", "Reopened"].includes(entry.action));
 }
 
 function returnedFix() {
@@ -212,6 +213,7 @@ function renderHistory(ticket, isDeveloper, returned) {
         TakenInWork: "взял(а) тикет в работу",
         SubmittedForReview: "отправил(а) исправление · На проверке",
         ReturnedForRework: "вернул(а) тикет · В работе",
+        Reopened: "снова открыл(а) тикет · В работе",
         Closed: "закрыл(а) тикет · Закрыт",
         AssignmentsTransferred: "передал(а) назначения"
     };
@@ -274,9 +276,9 @@ function renderAttachmentList(list, attachments) {
     list.hidden = attachments.length === 0;
 }
 
-function renderAttachments(entries, canSeeAttachments, returned) {
+function renderAttachments(entries, returned) {
     const list = document.getElementById("ticket-attachments");
-    const attachments = canSeeAttachments && !returned
+    const attachments = !returned
         ? entries.filter(entry => !isTester() || entry.action !== "ReturnedForRework")
             .flatMap(entry => entry.attachments ?? [])
         : [];
@@ -296,13 +298,13 @@ function renderReturnResult(entry) {
     renderAttachmentList(document.getElementById("rework-result-files"), entry.attachments ?? []);
 }
 
-function renderFix(ticket, canSeeFix, returned) {
-    const showFix = canSeeFix && Boolean(ticket.release);
+function renderFix(ticket) {
+    const showFix = Boolean(ticket.release);
     document.getElementById("ticket-fix").hidden = !showFix;
     document.getElementById("ticket-release").hidden = !showFix;
     if (!showFix) return;
 
-    const fixTitle = returned ? "Предыдущее исправление" : "Исправление";
+    const fixTitle = ticket.status === "InProgress" ? "Предыдущее исправление" : "Исправление";
     document.getElementById("ticket-fix-title").textContent = `${fixTitle} · ${ticket.release}`;
     document.getElementById("ticket-release-value").textContent = ticket.release;
 
@@ -379,9 +381,11 @@ function renderActions() {
     document.getElementById("ticket-developer-actions").hidden =
         formOpen || (takeButton.hidden && openReviewButton.hidden);
     document.getElementById("ticket-tester-actions").hidden = formOpen || !canCheckFix();
-    closeTicketButton.disabled = closingTicket;
-    closeTicketButton.textContent = closingTicket ? "Закрываем…" : "Закрыть тикет";
-    openReworkButton.disabled = closingTicket;
+    reopenButton.hidden = formOpen || !isTester() || ticketContext.ticket.status !== "Closed";
+    reopenButton.disabled = changingResolution;
+    closeTicketButton.disabled = changingResolution;
+    closeTicketButton.textContent = changingResolution ? "Закрываем…" : "Закрыть тикет";
+    openReworkButton.disabled = changingResolution;
 }
 
 function renderTicket(mode) {
@@ -403,9 +407,9 @@ function renderTicket(mode) {
 
     TicketPage.renderFacts(ticket);
     renderHistory(ticket, isDeveloper, returned);
-    renderAttachments(ticket.history ?? [], isDeveloper || tester, returned);
+    renderAttachments(ticket.history ?? [], returned);
     renderReturnResult(returned);
-    renderFix(ticket, isDeveloper || tester, returned);
+    renderFix(ticket);
 
     const editLink = document.getElementById("edit-ticket-link");
     editLink.href = TicketPage.editUrl;
@@ -426,6 +430,8 @@ function showCardNotice() {
     } else if (isTester() && ticket.status === "Closed" && decision?.action === "Closed") {
         const date = TicketPage.formatTimestamp(decision.createdAtUtc);
         TicketPage.showNotice("Тикет закрыт", `Баг не воспроизводится. ${decision.actorUserName} · ${date}.`, "success");
+    } else if (ticket.status === "InProgress" && decision?.action === "Reopened") {
+        TicketPage.showNotice("Тикет снова открыт", "Тикет возвращён в работу.");
     } else if (returnedFix()) {
         TicketPage.showNotice("Тикет возвращён в работу", "Изучите результат проверки и отправьте новое исправление.", "warning");
     } else if (actions?.occupied) {
@@ -564,7 +570,7 @@ async function sendForReview(event) {
 }
 
 function openRework() {
-    if (!canCheckFix() || closingTicket) return;
+    if (!canCheckFix() || changingResolution) return;
 
     TicketRework.reset();
     setCardMode("rework");
@@ -581,14 +587,19 @@ function cancelRework() {
     openReworkButton.focus();
 }
 
-async function closeAfterCheck() {
-    if (!canCheckFix() || closingTicket || !TicketRework.form.hidden) return;
+async function changeResolution(reopen) {
+    if (changingResolution || !TicketRework.form.hidden) return;
+    if (reopen) {
+        if (!isTester() || ticketContext.ticket.status !== "Closed") return;
+        if (!confirm("Снова открыть тикет и вернуть его в работу?")) return;
+    } else if (!canCheckFix()) return;
 
-    closingTicket = true;
+    changingResolution = true;
     renderActions();
 
     try {
-        ticketContext.ticket = await closeTicket(projectId, ticketId, ticketContext.ticket.version);
+        const change = reopen ? reopenTicket : closeTicket;
+        ticketContext.ticket = await change(projectId, ticketId, ticketContext.ticket.version);
         renderTicket();
         showCardNotice();
     } catch (error) {
@@ -598,6 +609,10 @@ async function closeAfterCheck() {
         }
 
         if (await refreshAfterChange(error)) renderTicket();
+        if (reopen) {
+            TicketPage.showNotice("Не удалось открыть тикет повторно", error.message, "error");
+            return;
+        }
         if (canCheckFix()) {
             ticketPage.classList.add("close-failed");
             const count = ticketContext.ticket.history?.length ?? 0;
@@ -608,7 +623,7 @@ async function closeAfterCheck() {
             : error.message;
         TicketPage.showNotice("Не удалось закрыть тикет", description, "error");
     } finally {
-        closingTicket = false;
+        changingResolution = false;
         renderActions();
         window.scrollTo(0, 0);
     }
@@ -655,7 +670,7 @@ async function sendBackForRework(event) {
 }
 
 backLink.addEventListener("click", event => {
-    if (TicketRework.busy || closingTicket) {
+    if (TicketRework.busy || changingResolution) {
         event.preventDefault();
         return;
     }
@@ -668,7 +683,8 @@ takeButton.addEventListener("click", takeInWork);
 openReviewButton.addEventListener("click", openReview);
 document.getElementById("review-cancel").addEventListener("click", closeReview);
 TicketReview.form.addEventListener("submit", sendForReview);
-closeTicketButton.addEventListener("click", closeAfterCheck);
+closeTicketButton.addEventListener("click", () => changeResolution(false));
+reopenButton.addEventListener("click", () => changeResolution(true));
 openReworkButton.addEventListener("click", openRework);
 document.getElementById("rework-cancel").addEventListener("click", cancelRework);
 TicketRework.form.addEventListener("submit", sendBackForRework);

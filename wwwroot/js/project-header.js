@@ -67,7 +67,9 @@ const projectHeader = (() => {
         Assigned: "Тикет назначен вам",
         Updated: "Тикет обновлён",
         SubmittedForReview: "Исправление на проверке",
-        ReturnedForRework: "Возврат на доработку"
+        ReturnedForRework: "Возврат на доработку",
+        Closed: "Тикет закрыт",
+        Reopened: "Тикет снова открыт"
     };
 
     let userRequest;

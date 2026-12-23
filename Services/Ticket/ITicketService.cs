@@ -19,6 +19,8 @@ public interface ITicketService
     
     Task<TicketOperationResult<TicketDetailsDto>> CloseAsync(Guid projectId, Guid ticketId, Guid userId, CloseTicketRequest request);
 
+    Task<TicketOperationResult<TicketDetailsDto>> ReopenAsync(Guid projectId, Guid ticketId, Guid userId, ReopenTicketRequest request);
+
     Task<TicketOperationResult<TicketDetailsDto>> ReturnAsync(Guid projectId, Guid ticketId, Guid userId, ReturnTicketRequest request);
 
     Task<TicketOperationResult<TicketAttachmentDownloadDto>> GetAttachmentAsync(Guid projectId, Guid ticketId, Guid attachmentId, Guid userId);

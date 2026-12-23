@@ -115,6 +115,10 @@ function renderProject(user) {
         .join(" · ");
 }
 
+function ticketNumber(ticket) {
+    return `BF-${ticket.id.slice(0, 6).toUpperCase()}`;
+}
+
 function renderTicket(ticket) {
     const card = ticketTemplate.content.firstElementChild.cloneNode(true);
     card.href = `ticket.html?projectId=${encodeURIComponent(projectId)}&id=${encodeURIComponent(ticket.id)}`;
@@ -122,7 +126,7 @@ function renderTicket(ticket) {
     card.classList.toggle("is-overdue", ticket.isOverdue);
 
     const number = card.querySelector(".ticket-number");
-    number.textContent = `BF-${ticket.id.slice(0, 6).toUpperCase()}`;
+    number.textContent = ticketNumber(ticket);
     number.title = ticket.id;
 
     card.querySelector(".ticket-name").textContent = ticket.name;
@@ -143,7 +147,8 @@ function renderTicket(ticket) {
 function renderTickets() {
     const query = search.value.trim().toLocaleLowerCase("ru");
     const visible = tickets.filter(ticket =>
-        ticket.name.toLocaleLowerCase("ru").includes(query) &&
+        (ticket.name.toLocaleLowerCase("ru").includes(query) ||
+            ticketNumber(ticket).toLowerCase().includes(query)) &&
         (!statusFilter.value || ticket.status === statusFilter.value) &&
         (!priorityFilter.value || ticket.priority === Number(priorityFilter.value)));
 
